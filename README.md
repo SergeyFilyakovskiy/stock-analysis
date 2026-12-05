@@ -105,7 +105,7 @@ htpasswd -nB admin
 docker compose up -d
 ```
 
-Миграции БД запускаются автоматически через `market-migrate` (и аналогичные контейнеры, если добавить для других сервисов).
+Миграции БД запускаются автоматически через `entrypoint.sh` при старте auth-service, market-service, fundamental-service и portfolio-service. Для market worker и beat повторное применение миграций отключено.
 
 ---
 

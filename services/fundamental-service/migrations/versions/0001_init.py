@@ -100,7 +100,7 @@ def upgrade() -> None:
         sa.Column("timestamp", sa.Date(), nullable=False),
         sa.Column("timeframe", sa.String(5), server_default="1D", nullable=False),
         sa.Column("metadata", JSONB(), server_default="{}", nullable=False),
-        sa.PrimaryKeyConstraint("id"),
+        sa.PrimaryKeyConstraint("id", "timestamp"),
     )
     op.create_index("ix_technical_signals_ticker", "technical_signals", ["ticker"])
     op.create_index("ix_technical_signals_timestamp", "technical_signals", ["timestamp"])

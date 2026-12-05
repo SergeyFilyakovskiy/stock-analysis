@@ -104,6 +104,8 @@ services:
     build: ./services/market-service
     command: celery -A app.workers.celery_app worker --loglevel=info --concurrency=4
     env_file: .env
+    environment:
+      SKIP_MIGRATIONS: "1"
     restart: unless-stopped
     depends_on:
       rabbitmq: { condition: service_healthy }
@@ -118,6 +120,8 @@ services:
     build: ./services/market-service
     command: celery -A app.workers.celery_app beat --loglevel=info
     env_file: .env
+    environment:
+      SKIP_MIGRATIONS: "1"
     restart: unless-stopped
     depends_on:
       market-worker:
