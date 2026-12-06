@@ -6,15 +6,22 @@ from celery import current_app
 
 logger = logging.getLogger(__name__)
 
+# Massive free plan: 5 запросов в минуту — пауза между тикерами
+_MASSIVE_FREE_RPS_DELAY = 13
+
 
 @current_app.task(name="workers.fetch_all_prices") # type: ignore
 def fetch_all_prices() -> None:
     asyncio.run(_fetch_all_prices())
 
 
-async def _fetch_all_prices() -> None:
+@current_app.task(name="workers.fetch_daily_bars") # type: ignore
+def fetch_daily_bars() -> None:
+    asyncio.run(_fetch_daily_bars())
+
+
+def _build_context():
     from redis.asyncio import Redis
-    from sqlalchemy import select
     from sqlalchemy.ext.asyncio import (
         AsyncSession,
         async_sessionmaker,
@@ -23,16 +30,12 @@ async def _fetch_all_prices() -> None:
 
     from app.core.config import settings
     from app.infrastructure.cache.price_cache import PriceCache
-    from app.infrastructure.db.models import SecurityModel
     from app.infrastructure.db.repositories.market_repo import MarketRepository
     from app.infrastructure.external.alpha_vantage import AlphaVantageProvider
     from app.infrastructure.external.facade import MarketDataFacade
     from app.infrastructure.external.massive import MassiveProvider
     from app.infrastructure.messaging.publisher import MarketEventPublisher
-    from app.application.commands.ingest_price_data import (
-        IngestPriceDataCommand,
-        IngestPriceDataHandler,
-    )
+    from app.application.commands.ingest_price_data import IngestPriceDataHandler
 
     # asyncio.run() создаёт новый event loop на каждый запуск задачи,
     # поэтому engine/redis нельзя брать из модульных синглтонов —
@@ -49,36 +52,97 @@ async def _fetch_all_prices() -> None:
     fallback  = MassiveProvider(api_key=settings.MASSIVE_KEY.get_secret_value())
     facade    = MarketDataFacade(cache=cache, primary=primary, fallback=fallback)
     publisher = MarketEventPublisher()
+    handler   = IngestPriceDataHandler(
+        repo=MarketRepository(session_factory),
+        facade=facade,
+        publisher=publisher,
+    )
+    return engine, session_factory, redis, publisher, handler
 
-    await publisher.connect()
 
-    try:
-        repo    = MarketRepository(session_factory)
-        handler = IngestPriceDataHandler(
-            repo=repo,
-            facade=facade,
-            publisher=publisher,
-        )
+async def _active_tickers(session_factory) -> list[str]:
+    from sqlalchemy import select
 
-        async with session_factory() as session:
-            tickers = (await session.scalars(
-                select(SecurityModel.ticker)
-                .where(SecurityModel.is_active.is_(True))
-            )).all()
+    from app.infrastructure.db.models import SecurityModel
 
-        to_dt   = datetime.now(timezone.utc)
-        from_dt = to_dt - timedelta(minutes=5)
+    async with session_factory() as session:
+        return list((await session.scalars(
+            select(SecurityModel.ticker)
+            .where(SecurityModel.is_active.is_(True))
+        )).all())
 
-        for ticker in tickers:
+
+async def _ingest_all(handler, tickers, from_dt, to_dt, interval, throttle=0, retries=1):
+    from app.application.commands.ingest_price_data import IngestPriceDataCommand
+
+    for i, ticker in enumerate(tickers):
+        for attempt in range(retries + 1):
             try:
                 await handler.handle(IngestPriceDataCommand(
                     ticker=ticker,
                     from_dt=from_dt,
                     to_dt=to_dt,
-                    interval="1m",
+                    interval=interval,
                 ))
+                break
             except Exception:
-                logger.exception("Failed to fetch prices for %s", ticker)
+                if attempt == retries:
+                    logger.exception(
+                        "Failed to fetch %s bars for %s after %d attempts",
+                        interval, ticker, retries + 1,
+                    )
+                else:
+                    # 429 от Massive: ждём обновления минутного лимита
+                    await asyncio.sleep(20)
+        if throttle and i < len(tickers) - 1:
+            await asyncio.sleep(throttle)
+
+
+async def _fetch_all_prices() -> None:
+    engine, session_factory, redis, publisher, handler = _build_context()
+    await publisher.connect()
+
+    try:
+        tickers = await _active_tickers(session_factory)
+
+        to_dt   = datetime.now(timezone.utc)
+        from_dt = to_dt - timedelta(minutes=5)
+
+        await _ingest_all(handler, tickers, from_dt, to_dt, interval="1m")
+    finally:
+        await publisher.close()
+        await redis.aclose()
+        await engine.dispose()
+
+
+async def _fetch_daily_bars() -> None:
+    engine, session_factory, redis, publisher, handler = _build_context()
+    await publisher.connect()
+
+    try:
+        tickers = await _active_tickers(session_factory)
+
+        to_dt   = datetime.now(timezone.utc)
+        from_dt = to_dt - timedelta(days=120)
+
+        await _ingest_all(
+            handler, tickers, from_dt, to_dt,
+            interval="1d", throttle=_MASSIVE_FREE_RPS_DELAY, retries=3,
+        )
+
+        # Исторические бары лежат ниже watermark continuous aggregates и
+        # не видны real-time запросам, пока вьюхи явно не обновить
+        from sqlalchemy import text
+
+        async with session_factory() as session:
+            for view in ("ohlcv_1m", "ohlcv_1h", "ohlcv_1d"):
+                await session.execute(
+                    text(
+                        f"CALL refresh_continuous_aggregate('{view}', :from_dt, :to_dt)"
+                    ),
+                    {"from_dt": from_dt, "to_dt": to_dt},
+                )
+            await session.commit()
     finally:
         await publisher.close()
         await redis.aclose()

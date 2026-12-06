@@ -97,6 +97,8 @@ htpasswd -nB admin
 ```bash
 # /etc/hosts
 127.0.0.1  api.localhost app.localhost grafana.localhost prometheus.localhost rabbitmq.localhost
+127.0.0.1  docs-auth.localhost docs-market.localhost docs-fundamental.localhost
+127.0.0.1  docs-technical.localhost docs-portfolio.localhost docs-notification.localhost
 ```
 
 ### 6. Запустить

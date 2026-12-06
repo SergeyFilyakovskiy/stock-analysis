@@ -16,27 +16,27 @@ PUBLIC_URLS = [
 SERVICE_URLS = {
     "auth-service": (
         "https://api.localhost/api/v1/auth",
-        "http://auth-service:8000/docs",
+        "https://docs-auth.localhost/docs",
     ),
     "market-service": (
         "https://api.localhost/api/v1/market",
-        "http://market-service:8000/docs",
+        "https://docs-market.localhost/docs",
     ),
     "fundamental-service": (
         "https://api.localhost/api/v1/fundamental",
-        "http://fundamental-service:8000/docs",
+        "https://docs-fundamental.localhost/docs",
     ),
     "technical-service": (
         "https://api.localhost/api/v1/technical",
-        "http://technical-service:8000/docs",
+        "https://docs-technical.localhost/docs",
     ),
     "portfolio-service": (
         "https://api.localhost/api/v1/portfolio",
-        "http://portfolio-service:8000/docs",
+        "https://docs-portfolio.localhost/docs",
     ),
     "notification-service": (
         "https://api.localhost/ws",
-        "http://notification-service:8000/docs",
+        "https://docs-notification.localhost/docs",
     ),
     "frontend": ("https://app.localhost/", None),
     "traefik": ("http://localhost:8080/dashboard/", None),
@@ -91,7 +91,10 @@ def print_public_urls() -> None:
 def print_services(services: list[str], statuses: dict[str, dict[str, str]]) -> None:
     print("\nКонтейнеры, API и Swagger")
     print("-------------------------")
-    print("Swagger-адреса backend доступны внутри Docker-сети.")
+    print("Swagger через Traefik на поддоменах docs-*.localhost.")
+    print("Добавьте в /etc/hosts:")
+    print("  127.0.0.1 docs-auth.localhost docs-market.localhost docs-fundamental.localhost")
+    print("  127.0.0.1 docs-technical.localhost docs-portfolio.localhost docs-notification.localhost")
     for service in services:
         row = statuses.get(service, {})
         state = row.get("State") or "not running"

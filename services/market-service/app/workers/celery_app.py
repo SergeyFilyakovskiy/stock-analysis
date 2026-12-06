@@ -22,5 +22,10 @@ celery_app.conf.update(
             "task": "workers.fetch_all_prices",
             "schedule": settings.PRICE_FETCH_INTERVAL_SECONDS,
         },
+        # Дневные бары для графиков: после закрытия рынка США (21:00 UTC)
+        "fetch-daily-bars": {
+            "task": "workers.fetch_daily_bars",
+            "schedule": crontab(hour="0,6,12,22", minute=35),
+        },
     },
 )

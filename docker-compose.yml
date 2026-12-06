@@ -56,6 +56,7 @@ services:
       - "traefik.enable=true"
       - "traefik.docker.network=stock-analysis_public"
       - "traefik.http.routers.frontend.rule=Host(`app.localhost`)"
+      - "traefik.http.routers.frontend.service=frontend"
       - "traefik.http.services.frontend.loadbalancer.server.port=3000"
 
 
@@ -74,8 +75,13 @@ services:
       - "traefik.enable=true"
       - "traefik.docker.network=stock-analysis_internal"
       - "traefik.http.routers.auth.rule=Host(`api.localhost`) && PathPrefix(`/api/v1/auth`)"
+      - "traefik.http.routers.auth.service=auth"
       - "traefik.http.routers.auth.middlewares=rate-limit@file,cors-headers@file"
       - "traefik.http.services.auth.loadbalancer.server.port=8000"
+      - "traefik.http.routers.auth-docs.rule=Host(`docs-auth.localhost`) && (PathPrefix(`/docs`) || Path(`/openapi.json`))"
+      - "traefik.http.routers.auth-docs.service=auth-docs"
+      - "traefik.http.routers.auth-docs.middlewares=rate-limit@file"
+      - "traefik.http.services.auth-docs.loadbalancer.server.port=8000"
 
 
 
@@ -96,8 +102,13 @@ services:
       - "traefik.enable=true"
       - "traefik.docker.network=stock-analysis_internal"
       - "traefik.http.routers.market.rule=Host(`api.localhost`) && PathPrefix(`/api/v1/market`)"
+      - "traefik.http.routers.market.service=market"
       - "traefik.http.routers.market.middlewares=rate-limit@file,cors-headers@file,jwt-auth@file"
       - "traefik.http.services.market.loadbalancer.server.port=8000"
+      - "traefik.http.routers.market-docs.rule=Host(`docs-market.localhost`) && (PathPrefix(`/docs`) || Path(`/openapi.json`))"
+      - "traefik.http.routers.market-docs.service=market-docs"
+      - "traefik.http.routers.market-docs.middlewares=rate-limit@file"
+      - "traefik.http.services.market-docs.loadbalancer.server.port=8000"
 
 
   # ─── Market Service worker ───────────────────
@@ -151,8 +162,13 @@ services:
       - "traefik.enable=true"
       - "traefik.docker.network=stock-analysis_internal"
       - "traefik.http.routers.technical.rule=Host(`api.localhost`) && PathPrefix(`/api/v1/technical`)"
+      - "traefik.http.routers.technical.service=technical"
       - "traefik.http.routers.technical.middlewares=rate-limit@file,cors-headers@file,jwt-auth@file"
       - "traefik.http.services.technical.loadbalancer.server.port=8000"
+      - "traefik.http.routers.technical-docs.rule=Host(`docs-technical.localhost`) && (PathPrefix(`/docs`) || Path(`/openapi.json`))"
+      - "traefik.http.routers.technical-docs.service=technical-docs"
+      - "traefik.http.routers.technical-docs.middlewares=rate-limit@file"
+      - "traefik.http.services.technical-docs.loadbalancer.server.port=8000"
 
 
 
@@ -171,8 +187,13 @@ services:
       - "traefik.enable=true"
       - "traefik.docker.network=stock-analysis_internal"
       - "traefik.http.routers.fundamental.rule=Host(`api.localhost`) && PathPrefix(`/api/v1/fundamental`)"
+      - "traefik.http.routers.fundamental.service=fundamental"
       - "traefik.http.routers.fundamental.middlewares=rate-limit@file,cors-headers@file,jwt-auth@file"
       - "traefik.http.services.fundamental.loadbalancer.server.port=8000"
+      - "traefik.http.routers.fundamental-docs.rule=Host(`docs-fundamental.localhost`) && (PathPrefix(`/docs`) || Path(`/openapi.json`))"
+      - "traefik.http.routers.fundamental-docs.service=fundamental-docs"
+      - "traefik.http.routers.fundamental-docs.middlewares=rate-limit@file"
+      - "traefik.http.services.fundamental-docs.loadbalancer.server.port=8000"
 
 
 
@@ -190,8 +211,13 @@ services:
       - "traefik.enable=true"
       - "traefik.docker.network=stock-analysis_internal"
       - "traefik.http.routers.portfolio.rule=Host(`api.localhost`) && PathPrefix(`/api/v1/portfolio`)"
+      - "traefik.http.routers.portfolio.service=portfolio"
       - "traefik.http.routers.portfolio.middlewares=rate-limit@file,cors-headers@file,jwt-auth@file"
       - "traefik.http.services.portfolio.loadbalancer.server.port=8000"
+      - "traefik.http.routers.portfolio-docs.rule=Host(`docs-portfolio.localhost`) && (PathPrefix(`/docs`) || Path(`/openapi.json`))"
+      - "traefik.http.routers.portfolio-docs.service=portfolio-docs"
+      - "traefik.http.routers.portfolio-docs.middlewares=rate-limit@file"
+      - "traefik.http.services.portfolio-docs.loadbalancer.server.port=8000"
 
 
 
@@ -208,8 +234,13 @@ services:
       - "traefik.enable=true"
       - "traefik.docker.network=stock-analysis_internal"
       - "traefik.http.routers.ws.rule=Host(`api.localhost`) && PathPrefix(`/ws`)"
+      - "traefik.http.routers.ws.service=ws"
       - "traefik.http.routers.ws.middlewares=cors-headers@file"
       - "traefik.http.services.ws.loadbalancer.server.port=8000"
+      - "traefik.http.routers.notification-docs.rule=Host(`docs-notification.localhost`) && (PathPrefix(`/docs`) || Path(`/openapi.json`))"
+      - "traefik.http.routers.notification-docs.service=notification-docs"
+      - "traefik.http.routers.notification-docs.middlewares=rate-limit@file"
+      - "traefik.http.services.notification-docs.loadbalancer.server.port=8000"
 
 
 
@@ -285,6 +316,7 @@ services:
       - "traefik.enable=true"
       - "traefik.docker.network=stock-analysis_internal"
       - "traefik.http.routers.rabbitmq.rule=Host(`rabbitmq.localhost`)"
+      - "traefik.http.routers.rabbitmq.service=rabbitmq"
       - "traefik.http.services.rabbitmq.loadbalancer.server.port=15672"
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "ping"]
@@ -332,6 +364,7 @@ services:
       - "traefik.enable=true"
       - "traefik.docker.network=stock-analysis_internal"
       - "traefik.http.routers.prometheus.rule=Host(`prometheus.localhost`)"
+      - "traefik.http.routers.prometheus.service=prometheus"
       - "traefik.http.services.prometheus.loadbalancer.server.port=9090"
       - "traefik.http.routers.prometheus.middlewares=basic-auth@file"
 
@@ -354,4 +387,5 @@ services:
       - "traefik.enable=true"
       - "traefik.docker.network=stock-analysis_internal"
       - "traefik.http.routers.grafana.rule=Host(`grafana.localhost`)"
+      - "traefik.http.routers.grafana.service=grafana"
       - "traefik.http.services.grafana.loadbalancer.server.port=3000"

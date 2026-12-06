@@ -1,5 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 import httpx
 
@@ -71,7 +72,10 @@ class AlphaVantageProvider(BaseMarketDataProvider):
 
             bars = []
             for ts_str, values in ts_data.items():
-                bar_time = datetime.fromisoformat(ts_str)
+                # AV отдаёт naive-время в зоне America/New_York
+                bar_time = datetime.fromisoformat(ts_str).replace(
+                    tzinfo=ZoneInfo("America/New_York")
+                )
                 if from_dt <= bar_time <= to_dt:
                     bars.append(PriceBar(
                         time=bar_time,

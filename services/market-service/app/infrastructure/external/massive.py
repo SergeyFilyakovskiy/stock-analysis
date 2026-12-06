@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal
 
 import httpx
@@ -70,7 +70,7 @@ class MassiveProvider(BaseMarketDataProvider):
 
             return [
                 PriceBar(
-                    time=datetime.fromtimestamp(r["t"] / 1000),
+                    time=datetime.fromtimestamp(r["t"] / 1000, tz=timezone.utc),
                     ticker=ticker.upper(),
                     open=Decimal(str(r["o"])),
                     high=Decimal(str(r["h"])),
