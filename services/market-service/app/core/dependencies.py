@@ -18,7 +18,7 @@ from app.infrastructure.db.repositories.market_repo import MarketRepository
 from app.infrastructure.db.session import async_session_factory
 from app.infrastructure.external.alpha_vantage import AlphaVantageProvider
 from app.infrastructure.external.facade import MarketDataFacade
-from app.infrastructure.external.polygon import PolygonProvider
+from app.infrastructure.external.massive import MassiveProvider
 from app.infrastructure.messaging.publisher import MarketEventPublisher
 
 
@@ -41,14 +41,14 @@ def get_primary_provider() -> AlphaVantageProvider:
     return AlphaVantageProvider(api_key=settings.ALPHA_VANTAGE_KEY.get_secret_value())
 
 
-def get_fallback_provider() -> PolygonProvider:
-    return PolygonProvider(api_key=settings.POLYGON_KEY.get_secret_value())
+def get_fallback_provider() -> MassiveProvider:
+    return MassiveProvider(api_key=settings.MASSIVE_KEY.get_secret_value())
 
 
 def get_facade(
     cache:    Annotated[PriceCache,           Depends(get_price_cache)],
     primary:  Annotated[AlphaVantageProvider, Depends(get_primary_provider)],
-    fallback: Annotated[PolygonProvider,      Depends(get_fallback_provider)],
+    fallback: Annotated[MassiveProvider,      Depends(get_fallback_provider)],
 ) -> MarketDataFacade:
     return MarketDataFacade(cache=cache, primary=primary, fallback=fallback)
 

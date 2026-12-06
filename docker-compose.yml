@@ -91,6 +91,7 @@ services:
       rabbitmq:    { condition: service_healthy }
     networks:
       - internal
+      - public
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=stock-analysis_internal"
@@ -112,6 +113,7 @@ services:
       redis:    { condition: service_healthy }
     networks:
       - internal
+      - public
 
 
 
@@ -130,6 +132,7 @@ services:
       redis:    { condition: service_healthy }
     networks:
       - internal
+      - public
 
 
 
@@ -163,6 +166,7 @@ services:
       rabbitmq: { condition: service_healthy }
     networks:
       - internal
+      - public
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=stock-analysis_internal"

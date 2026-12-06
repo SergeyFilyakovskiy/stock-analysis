@@ -51,9 +51,9 @@ class Config(BaseSettings):
     MARKET_SERVICE_PORT: int = Field(default=50051, validation_alias="MARKET_SERVICE_PORT")
     GRPC_TIMEOUT: float = Field(default=5.0, validation_alias="GRPC_TIMEOUT")
 
-    # Polygon.io
-    POLYGON_KEY: SecretStr = Field(validation_alias="POLYGON_KEY")
-    POLYGON_BASE_URL: str = Field(default="https://api.polygon.io", validation_alias="POLYGON_BASE_URL")
+    # Massive (бывший Polygon.io)
+    MASSIVE_KEY: SecretStr = Field(validation_alias="MASSIVE_KEY")
+    MASSIVE_BASE_URL: str = Field(default="https://api.massive.com", validation_alias="MASSIVE_BASE_URL")
 
     # Alpha Vantage (fallback)
     ALPHA_VANTAGE_KEY: SecretStr = Field(validation_alias="ALPHA_VANTAGE_KEY")

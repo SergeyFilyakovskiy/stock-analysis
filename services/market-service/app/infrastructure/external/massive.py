@@ -8,9 +8,9 @@ from app.domain.exceptions import ProviderUnavailableError
 from app.infrastructure.external.base import BaseMarketDataProvider
 
 
-class PolygonProvider(BaseMarketDataProvider):
+class MassiveProvider(BaseMarketDataProvider):
 
-    BASE_URL = "https://api.polygon.io"
+    BASE_URL = "https://api.massive.com"
 
     _INTERVAL_MAP = {
         "1m":  ("minute", 1),
@@ -31,16 +31,19 @@ class PolygonProvider(BaseMarketDataProvider):
 
     @property
     def name(self) -> str:
-        return "polygon"
+        return "massive"
 
     async def get_last_price(self, ticker: str) -> Decimal:
+        # /v2/last/trade недоступен на бесплатном плане Massive,
+        # поэтому берём close предыдущего дня из бесплатного /aggs/prev
         try:
             response = await self._client.get(
-                f"{self.BASE_URL}/v2/last/trade/{ticker.upper()}"
+                f"{self.BASE_URL}/v2/aggs/ticker/{ticker.upper()}/prev",
+                params={"adjusted": "true"},
             )
             response.raise_for_status()
             data = response.json()
-            return Decimal(str(data["results"]["p"]))
+            return Decimal(str(data["results"][0]["c"]))
         except Exception as e:
             raise ProviderUnavailableError(self.name) from e
 

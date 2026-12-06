@@ -19,13 +19,13 @@ async def lifespan(app: FastAPI):
     cache = PriceCache(redis)
 
     from app.infrastructure.external.alpha_vantage import AlphaVantageProvider
-    from app.infrastructure.external.polygon import PolygonProvider
+    from app.infrastructure.external.massive import MassiveProvider
     from app.infrastructure.external.facade import MarketDataFacade
     from app.application.queries.get_ohlcv import GetOHLCVHandler
     from app.application.queries.get_last_price import GetLastPriceHandler
 
     primary  = AlphaVantageProvider(api_key=settings.ALPHA_VANTAGE_KEY.get_secret_value())
-    fallback = PolygonProvider(api_key=settings.POLYGON_KEY.get_secret_value())
+    fallback = MassiveProvider(api_key=settings.MASSIVE_KEY.get_secret_value())
     facade   = MarketDataFacade(cache=cache, primary=primary, fallback=fallback)
 
     repo = MarketRepository(session_factory=async_session_factory)  # ← per-call sessions
