@@ -231,6 +231,12 @@ Authorization: Bearer <access_token>
 | Grafana | http://grafana.localhost (admin / `GRAFANA_ADMIN_PASSWORD`) |
 | RabbitMQ Management | http://rabbitmq.localhost |
 
+Список публичных URL, состояние контейнеров, API-префиксы и адреса Swagger можно вывести командой:
+
+```bash
+python3 show_urls.py
+```
+
 ---
 
 ## Структура репозитория

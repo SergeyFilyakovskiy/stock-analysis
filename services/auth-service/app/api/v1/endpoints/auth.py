@@ -16,6 +16,7 @@ from app.application.commands.logout_user import LogoutUserCommand, LogoutUserHa
 from app.application.commands.refresh_token import RefreshTokenCommand, RefreshTokenHandler
 from app.application.commands.register_user import RegisterUserCommand, RegisterUserHandler
 from app.application.queries.get_user_profile import GetUserProfileHandler, GetUserProfileQuery
+from app.application.queries.verify_token import VerifyTokenHandler, VerifyTokenQuery
 from app.application.services.token_service import TokenService
 from app.core.dependencies import (
     get_access_token,
@@ -24,6 +25,7 @@ from app.core.dependencies import (
     get_profile_handler,
     get_refresh_handler,
     get_register_handler,
+    get_verify_handler,
 )
 from app.domain.exceptions import (
     InvalidCredentialsError,
@@ -121,13 +123,16 @@ async def logout(
 
 @router.get("/me", response_model=ProfileResponse)
 async def get_me(
-    access_token: str                  = Depends(get_access_token),
-    handler:      GetUserProfileHandler = Depends(get_profile_handler),
+    access_token:    str                  = Depends(get_access_token),
+    verify_handler:  VerifyTokenHandler   = Depends(get_verify_handler),
+    profile_handler: GetUserProfileHandler = Depends(get_profile_handler),
 ):
     try:
-        payload = TokenService().decode_token(access_token)
-        dto     = await handler.handle(
-            GetUserProfileQuery(user_id=UUID(payload["sub"]))
+        verified = await verify_handler.handle(
+            VerifyTokenQuery(access_token=access_token)
+        )
+        dto = await profile_handler.handle(
+            GetUserProfileQuery(user_id=verified.user_id)
         )
         return ProfileResponse(**dto.__dict__)
     except InvalidTokenError as e:

@@ -1,5 +1,5 @@
 // Typed API helpers for all backend services
-import { apiRequest, setTokens, clearTokens, getRefreshToken } from "./queryClient";
+import { API_BASE, apiRequest, setTokens, clearTokens, getRefreshToken } from "./queryClient";
 import type {
   TokenResponse,
   ProfileResponse,
@@ -40,8 +40,7 @@ export const authApi = {
 const OAUTH = "/api/v1/oauth";
 
 export const oauthApi = {
-  redirectUrl: (provider: "google" | "github") => `${OAUTH}/${provider}`,
-  // Callback is handled server-side; after redirect, the URL contains tokens as query params
+  redirectUrl: (provider: "google" | "github") => `${API_BASE}${OAUTH}/${provider}`,
 };
 
 // ── Market ────────────────────────────────────────────────
