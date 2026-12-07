@@ -14,9 +14,12 @@ from app.infrastructure.messaging.publisher import ReportPublisher
 
 logger = logging.getLogger(__name__)
 
-# Отчёт считается свежим, если его фискальный период закончился не более
-# 90 дней назад — тогда внешние API не дергаем и не тратим дневную квоту
-_FRESHNESS_DAYS = 90
+# Отчёт считается свежим, если его фискальный период закончился недавно —
+# тогда внешние API не дергаем и не тратим дневную квоту.
+# Проверяются оба типа отдельно: квартальный отчёт может быть свежим,
+# когда годового ещё нет вовсе (а он нужен для метрик)
+_FRESHNESS_DAYS_ANNUAL = 400
+_FRESHNESS_DAYS_QUARTERLY = 100
 
 
 def _period_end(report: FinancialReport) -> date:
@@ -64,10 +67,20 @@ class ImportFinancialReportHandler:
         # Без force_refresh пропускаем тикеры со свежими отчётами,
         # чтобы не расходовать дневную квоту Alpha Vantage (25 запросов/день)
         if not command.force_refresh:
-            latest = await self._financial_repo.get_reports(ticker, limit=1)
-            if latest and _period_end(latest[0]) >= (
-                date.today() - timedelta(days=_FRESHNESS_DAYS)
-            ):
+            today = date.today()
+            annual = await self._financial_repo.get_reports(
+                ticker, limit=1, period_type="annual"
+            )
+            quarterly = await self._financial_repo.get_reports(
+                ticker, limit=1, period_type="quarterly"
+            )
+            annual_fresh = annual and _period_end(annual[0]) >= (
+                today - timedelta(days=_FRESHNESS_DAYS_ANNUAL)
+            )
+            quarterly_fresh = quarterly and _period_end(quarterly[0]) >= (
+                today - timedelta(days=_FRESHNESS_DAYS_QUARTERLY)
+            )
+            if annual_fresh and quarterly_fresh:
                 logger.info("Skipping %s: reports are fresh", ticker)
                 return 0
 

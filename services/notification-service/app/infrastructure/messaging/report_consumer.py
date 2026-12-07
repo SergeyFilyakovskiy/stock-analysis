@@ -11,7 +11,7 @@ from app.infrastructure.messaging.schemas import ReportPublishedEvent
 
 logger = logging.getLogger(__name__)
 
-_EXCHANGE_NAME = "portfolio.events"
+_EXCHANGE_NAME = "fundamental.events"
 _QUEUE_NAME    = "notification-service.report.published"
 _ROUTING_KEY   = "report.published"
 

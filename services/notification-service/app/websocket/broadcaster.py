@@ -19,12 +19,13 @@ async def broadcast_alert(event: AlertTriggeredEvent) -> None:
     })
 
 async def broadcast_report(event: ReportPublishedEvent) -> None:
-    await manager.send(event.user_id, {
+    await manager.broadcast({
         "type": "report_published",
         "data": {
-            "portfolio_id": event.portfolio_id,
-            "report_type":  event.report_type,
-            "report_url":   event.report_url,
+            "ticker":       event.ticker,
+            "period":       event.period,
+            "fiscal_year":  event.fiscal_year,
+            "source":       event.source,
             "generated_at": event.generated_at,
         },
     })

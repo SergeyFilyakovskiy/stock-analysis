@@ -16,9 +16,7 @@ from app.infrastructure.cache.price_cache import PriceCache
 from app.infrastructure.cache.redis_client import get_redis
 from app.infrastructure.db.repositories.market_repo import MarketRepository
 from app.infrastructure.db.session import async_session_factory
-from app.infrastructure.external.alpha_vantage import AlphaVantageProvider
-from app.infrastructure.external.facade import MarketDataFacade
-from app.infrastructure.external.massive import MassiveProvider
+from app.infrastructure.external.facade import MarketDataFacade, build_providers
 from app.infrastructure.messaging.publisher import MarketEventPublisher
 
 
@@ -37,21 +35,10 @@ def get_price_cache(
     return PriceCache(redis)
 
 
-def get_primary_provider() -> MassiveProvider:
-    # Massive первичный: дневная квота AV (25 запросов/день) нужна
-    # fundamental-service для импорта отчётов, а не для живых цен
-    return MassiveProvider(api_key=settings.MASSIVE_KEY.get_secret_value())
-
-
-def get_fallback_provider() -> AlphaVantageProvider:
-    return AlphaVantageProvider(api_key=settings.ALPHA_VANTAGE_KEY.get_secret_value())
-
-
 def get_facade(
-    cache:    Annotated[PriceCache,           Depends(get_price_cache)],
-    primary:  Annotated[MassiveProvider,      Depends(get_primary_provider)],
-    fallback: Annotated[AlphaVantageProvider, Depends(get_fallback_provider)],
+    cache: Annotated[PriceCache, Depends(get_price_cache)],
 ) -> MarketDataFacade:
+    primary, fallback = build_providers()
     return MarketDataFacade(cache=cache, primary=primary, fallback=fallback)
 
 
@@ -77,8 +64,9 @@ def get_last_price_handler(
 
 def get_ohlcv_handler(
     repo: Annotated[MarketRepository, Depends(get_repo)],
+    facade: Annotated[MarketDataFacade, Depends(get_facade)],
 ) -> GetOHLCVHandler:
-    return GetOHLCVHandler(repo=repo)
+    return GetOHLCVHandler(repo=repo, facade=facade)
 
 
 def get_search_securities_handler(

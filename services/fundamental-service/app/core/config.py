@@ -55,6 +55,8 @@ class Config(BaseSettings):
     MASSIVE_KEY: SecretStr = Field(validation_alias="MASSIVE_KEY")
     MASSIVE_BASE_URL: str = Field(default="https://api.massive.com", validation_alias="MASSIVE_BASE_URL")
 
+    MOCK_DATA_PROVIDERS: bool = Field(default=False, validation_alias="MOCK_DATA_PROVIDERS")
+
     # Alpha Vantage (fallback)
     ALPHA_VANTAGE_KEY: SecretStr = Field(validation_alias="ALPHA_VANTAGE_KEY")
     ALPHA_VANTAGE_BASE_URL: str = Field(default="https://www.alphavantage.co", validation_alias="ALPHA_VANTAGE_BASE_URL")

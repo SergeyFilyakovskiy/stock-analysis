@@ -53,6 +53,11 @@ class ConnectionManager:
             except Exception:
                 pass
 
+    async def broadcast(self, payload: dict) -> None:
+        """Отправка всем подключённым пользователям (для событий без адресата)."""
+        for user_id in list(self._connections.keys()):
+            await self.send(user_id, payload)
+
     @property
     def active_users(self) -> int:
         return len(self._connections)

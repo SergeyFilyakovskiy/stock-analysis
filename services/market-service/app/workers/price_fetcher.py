@@ -10,6 +10,12 @@ logger = logging.getLogger(__name__)
 _MASSIVE_FREE_RPS_DELAY = 13
 
 
+def _throttle_delay() -> int:
+    from app.core.config import settings
+
+    return 0 if settings.MOCK_DATA_PROVIDERS else _MASSIVE_FREE_RPS_DELAY
+
+
 @current_app.task(name="workers.fetch_all_prices") # type: ignore
 def fetch_all_prices() -> None:
     asyncio.run(_fetch_all_prices())
@@ -31,9 +37,7 @@ def _build_context():
     from app.core.config import settings
     from app.infrastructure.cache.price_cache import PriceCache
     from app.infrastructure.db.repositories.market_repo import MarketRepository
-    from app.infrastructure.external.alpha_vantage import AlphaVantageProvider
-    from app.infrastructure.external.facade import MarketDataFacade
-    from app.infrastructure.external.massive import MassiveProvider
+    from app.infrastructure.external.facade import MarketDataFacade, build_providers
     from app.infrastructure.messaging.publisher import MarketEventPublisher
     from app.application.commands.ingest_price_data import IngestPriceDataHandler
 
@@ -48,10 +52,7 @@ def _build_context():
     )
     redis     = Redis.from_url(settings.redis_url, max_connections=20)
     cache     = PriceCache(redis)
-    # Massive первичный: бесплатный план AV даёт всего 25 запросов/день,
-    # их нужно беречь для деградации Massive
-    primary   = MassiveProvider(api_key=settings.MASSIVE_KEY.get_secret_value())
-    fallback  = AlphaVantageProvider(api_key=settings.ALPHA_VANTAGE_KEY.get_secret_value())
+    primary, fallback = build_providers()
     facade    = MarketDataFacade(cache=cache, primary=primary, fallback=fallback)
     publisher = MarketEventPublisher()
     handler   = IngestPriceDataHandler(
@@ -115,7 +116,7 @@ async def _fetch_all_prices() -> None:
 
         await _ingest_all(
             handler, tickers, from_dt, to_dt,
-            interval="1d", throttle=_MASSIVE_FREE_RPS_DELAY, retries=1,
+            interval="1d", throttle=_throttle_delay(), retries=1,
         )
 
         # Дневные бары за последние дни лежат ниже watermark ohlcv_1d
@@ -147,7 +148,7 @@ async def _fetch_daily_bars() -> None:
 
         await _ingest_all(
             handler, tickers, from_dt, to_dt,
-            interval="1d", throttle=_MASSIVE_FREE_RPS_DELAY, retries=3,
+            interval="1d", throttle=_throttle_delay(), retries=3,
         )
 
         # Исторические бары лежат ниже watermark continuous aggregates и

@@ -15,6 +15,15 @@ class FinancialDataFacade:
     """
 
     def __init__(self) -> None:
+        from app.core.config import settings
+
+        if settings.MOCK_DATA_PROVIDERS:
+            from app.infrastructure.external.mock import MockFinancialProvider
+
+            self._polygon = MockFinancialProvider()
+            self._alpha_vantage = MockFinancialProvider()
+            return
+
         self._polygon = PolygonProvider()
         self._alpha_vantage = AlphaVantageProvider()
 

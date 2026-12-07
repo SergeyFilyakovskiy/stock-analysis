@@ -28,20 +28,22 @@ class AlertTriggeredEvent:
 
 @dataclass
 class ReportPublishedEvent:
-    event_id: str
-    user_id: str
-    portfolio_id: str
-    report_type: str     # "daily" | "weekly" | "monthly"
-    report_url: str
-    generated_at: str
+    # Событие fundamental-service: импортирован финансовый отчёт по тикеру.
+    # Адресата (user_id) нет — рассылается всем подключённым клиентам
+    ticker: str
+    period: str
+    fiscal_year: int
+    source: str
+    event_id: str = ""
+    generated_at: str = ""
 
     @classmethod
     def from_dict(cls, data: dict) -> "ReportPublishedEvent":
         return cls(
-            event_id=data["event_id"],
-            user_id=data["user_id"],
-            portfolio_id=data["portfolio_id"],
-            report_type=data["report_type"],
-            report_url=data["report_url"],
-            generated_at=data["generated_at"],
+            ticker=data["ticker"],
+            period=data.get("period", ""),
+            fiscal_year=int(data.get("fiscal_year", 0)),
+            source=data.get("source", ""),
+            event_id=data.get("event_id", ""),
+            generated_at=data.get("generated_at", ""),
         )

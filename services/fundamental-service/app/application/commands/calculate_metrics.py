@@ -93,19 +93,32 @@ class CalculateMetricsHandler:
             logger.warning("No price for %s, P/E skipped: %s", ticker, e)
 
         market_cap: Optional[Decimal] = None
+        sector: Optional[str] = None
+        industry: Optional[str] = None
         try:
             details = await self._facade.get_company_details(ticker)
             # Massive /v3/reference/tickers: market_cap; AV OVERVIEW: MarketCapitalization
             raw_cap = details.get("market_cap") or details.get("MarketCapitalization")
             if raw_cap:
                 market_cap = Decimal(str(raw_cap))
+            sector = details.get("sector") or details.get("Sector")
+            industry = details.get("industry") or details.get("Industry")
         except Exception as e:
             logger.warning("No market cap for %s: %s", ticker, e)
 
-        if market_cap is not None:
-            company = await self._company_repo.get_by_ticker(ticker)
-            if company and company.market_cap != market_cap:
+        company = await self._company_repo.get_by_ticker(ticker)
+        if company:
+            changed = False
+            if market_cap is not None and company.market_cap != market_cap:
                 company.market_cap = market_cap
+                changed = True
+            if sector and company.sector != sector:
+                company.sector = sector
+                changed = True
+            if industry and company.industry != industry:
+                company.industry = industry
+                changed = True
+            if changed:
                 await self._company_repo.save(company)
 
         metrics = calculate_metrics(annual[0], price, market_cap)

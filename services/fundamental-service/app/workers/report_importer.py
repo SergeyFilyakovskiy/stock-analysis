@@ -98,6 +98,11 @@ def import_financial_report_for_ticker(self, ticker: str) -> dict:
                 finally:
                     await publisher.close()
         finally:
+            # Глобальный redis-клиент привязывается к loop первой задачи —
+            # сбрасываем его, чтобы следующая задача создала свой
+            from app.infrastructure.cache.redis_client import close_redis
+
+            await close_redis()
             await engine.dispose()
 
     return asyncio.run(_run())
@@ -163,7 +168,9 @@ def calculate_all_metrics() -> dict:
                     if metrics is not None:
                         calculated += 1
                     # Market cap берём из Massive: 5 запросов/минуту на free-плане
-                    if i < len(tickers) - 1:
+                    from app.core.config import settings
+
+                    if not settings.MOCK_DATA_PROVIDERS and i < len(tickers) - 1:
                         await asyncio.sleep(13)
         finally:
             await engine.dispose()
