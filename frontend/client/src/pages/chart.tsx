@@ -69,12 +69,14 @@ export default function ChartPage() {
   const price = priceData?.price ? parseFloat(priceData.price) : null;
   const bars  = ohlcv?.bars ?? [];
 
-  // Compute simple change from first to last bar
-  const priceChange = bars.length >= 2
-    ? Number(bars[bars.length - 1].close) - Number(bars[0].close)
+  // Change of the last bar relative to the previous one (daily move for 1d)
+  const lastBar = bars.length >= 1 ? bars[bars.length - 1] : null;
+  const prevBar = bars.length >= 2 ? bars[bars.length - 2] : null;
+  const priceChange = lastBar && prevBar
+    ? Number(lastBar.close) - Number(prevBar.close)
     : null;
-  const pricePct = priceChange && bars.length >= 2
-    ? (priceChange / Number(bars[0].close)) * 100
+  const pricePct = priceChange && prevBar
+    ? (priceChange / Number(prevBar.close)) * 100
     : null;
 
   return (
