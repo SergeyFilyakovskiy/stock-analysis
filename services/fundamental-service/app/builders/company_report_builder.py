@@ -34,7 +34,8 @@ class CompanyReportBuilder:
     Builder-паттерн для сборки финансового отчёта компании.
 
     Каждый with_*() метод регистрирует шаг.
-    build() выполняет все независимые шаги параллельно через asyncio.gather.
+    build() выполняет шаги последовательно (общий AsyncSession),
+    валюационные модели — параллельно через asyncio.gather.
 
     Пример использования:
         report = await (
@@ -98,47 +99,30 @@ class CompanyReportBuilder:
     async def build(self) -> CompanyReport:
         report = CompanyReport(ticker=self._ticker)
 
-        # Сначала параллельно загружаем независимые данные
-        tasks: dict[str, asyncio.coroutine] = {}
-
+        # Запросы выполняются последовательно: репозитории делят один
+        # AsyncSession, а он не поддерживает конкурентные операции
         if self._include_basic_info:
-            tasks["company"] = self._company_repo.get_by_ticker(self._ticker)
+            company = await self._company_repo.get_by_ticker(self._ticker)
+            if company is None:
+                raise CompanyNotFoundError(self._ticker)
+            report.company = company
 
         if self._include_metrics or self._valuation_models:
-            tasks["metrics"] = self._financial_repo.get_metrics(self._ticker)
-            tasks["reports"] = self._financial_repo.get_reports(
-                self._ticker, limit=self._reports_limit
-            )
+            try:
+                report.reports = await self._financial_repo.get_reports(
+                    self._ticker, limit=self._reports_limit
+                )
+            except Exception:
+                report.reports = []
+            report.metrics = await self._financial_repo.get_metrics(self._ticker)
 
         if self._include_ratings:
-            tasks["ratings"] = self._financial_repo.get_analyst_ratings(self._ticker)
-
-        if tasks:
-            keys = list(tasks.keys())
-            results = await asyncio.gather(*tasks.values(), return_exceptions=True)
-            resolved = dict(zip(keys, results))
-
-            if "company" in resolved:
-                company = resolved["company"]
-                if isinstance(company, Exception):
-                    raise company
-                if company is None:
-                    raise CompanyNotFoundError(self._ticker)
-                report.company = company
-
-            if "reports" in resolved:
-                rep = resolved["reports"]
-                report.reports = rep if not isinstance(rep, Exception) else []
-
-            if "metrics" in resolved:
-                met = resolved["metrics"]
-                if isinstance(met, Exception):
-                    raise met
-                report.metrics = met
-
-            if "ratings" in resolved:
-                rat = resolved["ratings"]
-                report.analyst_ratings = rat if not isinstance(rat, Exception) else []
+            try:
+                report.analyst_ratings = await self._financial_repo.get_analyst_ratings(
+                    self._ticker
+                )
+            except Exception:
+                report.analyst_ratings = []
 
         # Валюация требует отчётов и метрик — запускаем после
         if self._valuation_models and report.reports:

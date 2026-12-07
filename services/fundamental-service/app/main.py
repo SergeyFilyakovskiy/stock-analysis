@@ -23,7 +23,6 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    root_path="/fundamental-service",
     version="1.0.0",
     title=settings.APP_NAME,
     lifespan=lifespan,

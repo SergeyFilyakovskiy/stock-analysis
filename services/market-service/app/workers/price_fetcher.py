@@ -48,8 +48,10 @@ def _build_context():
     )
     redis     = Redis.from_url(settings.redis_url, max_connections=20)
     cache     = PriceCache(redis)
-    primary   = AlphaVantageProvider(api_key=settings.ALPHA_VANTAGE_KEY.get_secret_value())
-    fallback  = MassiveProvider(api_key=settings.MASSIVE_KEY.get_secret_value())
+    # Massive первичный: бесплатный план AV даёт всего 25 запросов/день,
+    # их нужно беречь для деградации Massive
+    primary   = MassiveProvider(api_key=settings.MASSIVE_KEY.get_secret_value())
+    fallback  = AlphaVantageProvider(api_key=settings.ALPHA_VANTAGE_KEY.get_secret_value())
     facade    = MarketDataFacade(cache=cache, primary=primary, fallback=fallback)
     publisher = MarketEventPublisher()
     handler   = IngestPriceDataHandler(
@@ -105,10 +107,28 @@ async def _fetch_all_prices() -> None:
     try:
         tickers = await _active_tickers(session_factory)
 
+        # Минутные агрегаты недоступны ни на бесплатном плане Massive (403),
+        # ни у Alpha Vantage (премиум), поэтому периодически обновляем
+        # последние дневные бары — это даёт актуальный close и price.updated
         to_dt   = datetime.now(timezone.utc)
-        from_dt = to_dt - timedelta(minutes=5)
+        from_dt = to_dt - timedelta(days=7)
 
-        await _ingest_all(handler, tickers, from_dt, to_dt, interval="1m")
+        await _ingest_all(
+            handler, tickers, from_dt, to_dt,
+            interval="1d", throttle=_MASSIVE_FREE_RPS_DELAY, retries=1,
+        )
+
+        # Дневные бары за последние дни лежат ниже watermark ohlcv_1d
+        from sqlalchemy import text
+
+        async with session_factory() as session:
+            await session.execute(
+                text(
+                    "CALL refresh_continuous_aggregate('ohlcv_1d', :from_dt, :to_dt)"
+                ),
+                {"from_dt": from_dt, "to_dt": to_dt},
+            )
+            await session.commit()
     finally:
         await publisher.close()
         await redis.aclose()

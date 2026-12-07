@@ -196,6 +196,41 @@ services:
       - "traefik.http.services.fundamental-docs.loadbalancer.server.port=8000"
 
 
+  # ─── Fundamental Service worker ──────────────
+  fundamental-worker:
+    build: ./services/fundamental-service
+    command: celery -A app.workers.celery_app worker --loglevel=info --concurrency=1
+    env_file: .env
+    environment:
+      SKIP_MIGRATIONS: "1"
+    restart: unless-stopped
+    depends_on:
+      timescaledb: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      redis:    { condition: service_healthy }
+    networks:
+      - internal
+      - public
+
+
+  # ─── Fundamental Service beat ────────────────
+  fundamental-beat:
+    build: ./services/fundamental-service
+    command: celery -A app.workers.celery_app beat --loglevel=info
+    env_file: .env
+    environment:
+      SKIP_MIGRATIONS: "1"
+    restart: unless-stopped
+    depends_on:
+      fundamental-worker:
+        condition: service_started
+      rabbitmq: { condition: service_healthy }
+      redis:    { condition: service_healthy }
+    networks:
+      - internal
+      - public
+
+
 
   portfolio-service:
     build: ./services/portfolio-service

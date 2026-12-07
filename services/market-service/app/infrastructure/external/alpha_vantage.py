@@ -30,6 +30,14 @@ class AlphaVantageProvider(BaseMarketDataProvider):
     def name(self) -> str:
         return "alphavantage"
 
+    @staticmethod
+    def _check_quota(data: dict) -> None:
+        # При исчерпании дневной квоты или недоступной на плане функции
+        # AV отвечает 200 с сообщением вместо данных
+        for key in ("Information", "Note", "Error Message"):
+            if key in data:
+                raise ProviderUnavailableError("alphavantage")
+
     async def get_last_price(self, ticker: str) -> Decimal:
         try:
             response = await self._client.get(self.BASE_URL, params={
@@ -39,8 +47,11 @@ class AlphaVantageProvider(BaseMarketDataProvider):
             })
             response.raise_for_status()
             data = response.json()
+            self._check_quota(data)
             price = data["Global Quote"]["05. price"]
             return Decimal(price)
+        except ProviderUnavailableError:
+            raise
         except Exception as e:
             raise ProviderUnavailableError(self.name) from e
 
@@ -67,6 +78,7 @@ class AlphaVantageProvider(BaseMarketDataProvider):
             })
             response.raise_for_status()
             data     = response.json()
+            self._check_quota(data)
             key      = f"Time Series ({av_interval})"
             ts_data  = data.get(key, {})
 

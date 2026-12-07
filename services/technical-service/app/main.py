@@ -16,7 +16,6 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    root_path="/technical-analysis-service",
     version="1.0.0",
     title="Technical Analysis Service",
     lifespan=lifespan,

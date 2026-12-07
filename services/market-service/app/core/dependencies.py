@@ -37,18 +37,20 @@ def get_price_cache(
     return PriceCache(redis)
 
 
-def get_primary_provider() -> AlphaVantageProvider:
-    return AlphaVantageProvider(api_key=settings.ALPHA_VANTAGE_KEY.get_secret_value())
-
-
-def get_fallback_provider() -> MassiveProvider:
+def get_primary_provider() -> MassiveProvider:
+    # Massive первичный: дневная квота AV (25 запросов/день) нужна
+    # fundamental-service для импорта отчётов, а не для живых цен
     return MassiveProvider(api_key=settings.MASSIVE_KEY.get_secret_value())
+
+
+def get_fallback_provider() -> AlphaVantageProvider:
+    return AlphaVantageProvider(api_key=settings.ALPHA_VANTAGE_KEY.get_secret_value())
 
 
 def get_facade(
     cache:    Annotated[PriceCache,           Depends(get_price_cache)],
-    primary:  Annotated[AlphaVantageProvider, Depends(get_primary_provider)],
-    fallback: Annotated[MassiveProvider,      Depends(get_fallback_provider)],
+    primary:  Annotated[MassiveProvider,      Depends(get_primary_provider)],
+    fallback: Annotated[AlphaVantageProvider, Depends(get_fallback_provider)],
 ) -> MarketDataFacade:
     return MarketDataFacade(cache=cache, primary=primary, fallback=fallback)
 

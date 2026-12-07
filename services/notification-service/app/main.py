@@ -28,7 +28,6 @@ async def lifespan(app: FastAPI):
     await manager.disconnect_all()
 
 app = FastAPI(
-    root_path="/notification-service",
     version="0.1.0",
     title=settings.app_name,
     lifespan=lifespan,

@@ -1,6 +1,10 @@
 from decimal import Decimal
 from typing import Any
 
+import asyncio
+import time
+import weakref
+
 import httpx
 
 from app.core.config import settings
@@ -15,9 +19,36 @@ class AlphaVantageProvider(BaseFinancialProvider):
     Используется если Polygon не вернул данные.
     """
 
+    # Бесплатный план AV ограничен 1 запросом в секунду — сериализуем вызовы,
+    # иначе параллельные запросы (annual+quarterly) получают отказ.
+    # Lock создаётся на каждый event loop: Celery-задачи запускаются
+    # через asyncio.run(), и lock от прошлого loop вызывает RuntimeError
+    _rate_locks: weakref.WeakKeyDictionary = weakref.WeakKeyDictionary()
+    _last_request_ts: float = 0.0
+
+    @classmethod
+    async def _throttle(cls) -> None:
+        loop = asyncio.get_running_loop()
+        lock = cls._rate_locks.get(loop)
+        if lock is None:
+            lock = asyncio.Lock()
+            cls._rate_locks[loop] = lock
+        async with lock:
+            elapsed = time.monotonic() - cls._last_request_ts
+            if elapsed < 1.1:
+                await asyncio.sleep(1.1 - elapsed)
+            cls._last_request_ts = time.monotonic()
+
     @property
     def provider_name(self) -> str:
         return "alpha_vantage"
+
+    @staticmethod
+    def _check_quota(data: dict) -> None:
+        # При исчерпании дневной квоты AV отвечает 200 с сообщением вместо данных
+        for key in ("Information", "Note", "Error Message"):
+            if key in data:
+                raise ExternalAPIError("alpha_vantage", str(data[key])[:200])
 
     async def get_financials(
         self,
@@ -26,6 +57,7 @@ class AlphaVantageProvider(BaseFinancialProvider):
         period_type: str = "annual",
     ) -> list[FinancialReport]:
         function = "INCOME_STATEMENT"
+        await self._throttle()
         async with httpx.AsyncClient(timeout=15.0) as client:
             resp = await client.get(
                 f"{settings.ALPHA_VANTAGE_BASE_URL}/query",
@@ -38,6 +70,7 @@ class AlphaVantageProvider(BaseFinancialProvider):
             if resp.status_code != 200:
                 raise ExternalAPIError("alpha_vantage", f"{resp.status_code}: {resp.text[:200]}")
             data = resp.json()
+            self._check_quota(data)
 
         key = "annualReports" if period_type == "annual" else "quarterlyReports"
         reports_raw = data.get(key, [])[:limit]
@@ -47,6 +80,7 @@ class AlphaVantageProvider(BaseFinancialProvider):
         ]
 
     async def get_company_details(self, ticker: str) -> dict:
+        await self._throttle()
         async with httpx.AsyncClient(timeout=10.0) as client:
             resp = await client.get(
                 f"{settings.ALPHA_VANTAGE_BASE_URL}/query",
@@ -58,7 +92,9 @@ class AlphaVantageProvider(BaseFinancialProvider):
             )
             if resp.status_code != 200:
                 raise ExternalAPIError("alpha_vantage", f"{resp.status_code}")
-            return resp.json()
+            data = resp.json()
+            self._check_quota(data)
+            return data
 
     @staticmethod
     def _parse_report(

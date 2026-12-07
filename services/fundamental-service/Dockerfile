@@ -13,7 +13,9 @@ RUN groupadd -r appuser && useradd -r -g appuser appuser
 
 COPY --from=builder /app/.venv /app/.venv
 COPY --chown=appuser:appuser . .
-RUN chmod +x ./entrypoint.sh
+# /app остаётся root-owned после WORKDIR — appuser не может писать в workdir
+# (celery beat пишет celerybeat-schedule и pidfile рядом с cwd)
+RUN chmod +x ./entrypoint.sh && chown appuser:appuser /app
 
 ENV PATH="/app/.venv/bin:$PATH"
 ENV PYTHONUNBUFFERED=1

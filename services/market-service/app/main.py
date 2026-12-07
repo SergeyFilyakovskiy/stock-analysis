@@ -24,8 +24,8 @@ async def lifespan(app: FastAPI):
     from app.application.queries.get_ohlcv import GetOHLCVHandler
     from app.application.queries.get_last_price import GetLastPriceHandler
 
-    primary  = AlphaVantageProvider(api_key=settings.ALPHA_VANTAGE_KEY.get_secret_value())
-    fallback = MassiveProvider(api_key=settings.MASSIVE_KEY.get_secret_value())
+    primary  = MassiveProvider(api_key=settings.MASSIVE_KEY.get_secret_value())
+    fallback = AlphaVantageProvider(api_key=settings.ALPHA_VANTAGE_KEY.get_secret_value())
     facade   = MarketDataFacade(cache=cache, primary=primary, fallback=fallback)
 
     repo = MarketRepository(session_factory=async_session_factory)  # ← per-call sessions
@@ -50,7 +50,6 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    root_path="/market-service",
     version="1.0.0",
     title="Market Data Service",
     lifespan=lifespan,

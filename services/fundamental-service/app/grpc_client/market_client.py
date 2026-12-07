@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from decimal import Decimal
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 import grpc
 
@@ -44,7 +44,7 @@ class MarketServiceClient:
         stub = self._get_stub()
         try:
             response = await stub.GetLastPrice(
-                market_pb2.LastPriceRequest(symbol=symbol),
+                market_pb2.LastPriceRequest(ticker=symbol),
                 timeout=self._timeout,
             )
             return Decimal(str(response.price))
@@ -62,25 +62,28 @@ class MarketServiceClient:
     ) -> list[OHLCVCandle]:
         """Получить OHLCV-свечи (для расчёта beta, волатильности в DCF)."""
         stub = self._get_stub()
+        to_dt = datetime.now(timezone.utc)
+        from_dt = to_dt - timedelta(days=limit)
         try:
             response = await stub.GetOHLCV(
                 market_pb2.OHLCVRequest(
-                    symbol=symbol,
-                    timeframe=timeframe,
-                    limit=limit,
+                    ticker=symbol,
+                    from_dt=from_dt.isoformat(),
+                    to_dt=to_dt.isoformat(),
+                    interval=timeframe.lower(),
                 ),
                 timeout=self._timeout,
             )
             return [
                 OHLCVCandle(
-                    timestamp=c.timestamp,
+                    timestamp=c.time,
                     open=Decimal(str(c.open)),
                     high=Decimal(str(c.high)),
                     low=Decimal(str(c.low)),
                     close=Decimal(str(c.close)),
                     volume=int(c.volume),
                 )
-                for c in response.candles
+                for c in response.bars
             ]
         except grpc.RpcError as e:
             raise MarketServiceError(
