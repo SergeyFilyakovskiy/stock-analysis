@@ -135,3 +135,89 @@ export interface ScreenerResultSchema {
   limit: number;
   offset: number;
 }
+
+export interface ForecastJobResponse {
+  id: string;
+  ticker: string;
+  model_type: string;
+  horizon: number;
+  status: "PENDING" | "RUNNING" | "COMPLETED" | "FAILED";
+  forecast_id: string | null;
+  error: string | null;
+  created_at: string;
+  started_at: string | null;
+  completed_at: string | null;
+}
+
+export interface ForecastPointResponse {
+  step: number;
+  target_date: string;
+  price: number;
+  lower: number;
+  upper: number;
+}
+
+export interface ForecastResultResponse {
+  id: string;
+  job_id: string;
+  ticker: string;
+  model_type: string;
+  horizon: number;
+  base_date: string;
+  base_price: number;
+  final_price: number;
+  absolute_change: number;
+  percent_change: number;
+  points: ForecastPointResponse[];
+  created_at: string;
+}
+
+export interface ForecastHistoryItem {
+  id: string;
+  job_id: string;
+  ticker: string;
+  model_type: string;
+  horizon: number;
+  base_date: string;
+  base_price: number;
+  final_price: number;
+  percent_change: number;
+  created_at: string;
+}
+
+export interface ForecastHistoryResponse {
+  items: ForecastHistoryItem[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface ModelMetricResponse {
+  split: string;
+  horizon: number;
+  mae: number;
+  rmse: number;
+  mape: number;
+  direction_accuracy: number;
+}
+
+export interface ForecastModelResponse {
+  id: string;
+  ticker: string;
+  model_type: string;
+  version: number;
+  parameters: Record<string, unknown>;
+  training_start: string;
+  training_end: string;
+  status: "TRAINED" | "ACTIVE" | "ARCHIVED";
+  validation_score: number | null;
+  created_at: string;
+  metrics: ModelMetricResponse[];
+}
+
+export interface ForecastModelListResponse {
+  items: ForecastModelResponse[];
+  total: number;
+  limit: number;
+  offset: number;
+}

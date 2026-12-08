@@ -9,7 +9,8 @@ from app.api.ws import router as ws_router
 from app.core.config import settings
 from app.infrastructure.messaging.price_alert_consumer import consume_alert_events
 from app.infrastructure.messaging.report_consumer import consume_report_events
-from app.websocket.broadcaster import broadcast_alert, broadcast_report
+from app.infrastructure.messaging.forecast_consumer import consume_forecast_events
+from app.websocket.broadcaster import broadcast_alert, broadcast_forecast, broadcast_report
 from app.websocket.connection_manager import manager
 
 logger = logging.getLogger(__name__)
@@ -19,12 +20,14 @@ async def lifespan(app: FastAPI):
     # startup
     alert_task  = asyncio.create_task(consume_alert_events(broadcast_alert),  name="consumer:alert.triggered")
     report_task = asyncio.create_task(consume_report_events(broadcast_report), name="consumer:report.published")
+    forecast_task = asyncio.create_task(consume_forecast_events(broadcast_forecast), name="consumer:forecast.completed")
     logger.info("Notification consumers started")
     yield
     # shutdown
     alert_task.cancel()
     report_task.cancel()
-    await asyncio.gather(alert_task, report_task, return_exceptions=True)
+    forecast_task.cancel()
+    await asyncio.gather(alert_task, report_task, forecast_task, return_exceptions=True)
     await manager.disconnect_all()
 
 app = FastAPI(

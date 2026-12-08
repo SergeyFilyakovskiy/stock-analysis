@@ -47,3 +47,27 @@ class ReportPublishedEvent:
             event_id=data.get("event_id", ""),
             generated_at=data.get("generated_at", ""),
         )
+
+@dataclass
+class ForecastCompletedEvent:
+    user_id: str
+    job_id: str
+    ticker: str
+    status: str
+    forecast_id: str = ""
+    error: str = ""
+    event_id: str = ""
+    generated_at: str = ""
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "ForecastCompletedEvent":
+        return cls(
+            user_id=data["user_id"],
+            job_id=data["job_id"],
+            ticker=data["ticker"],
+            status=data["status"],
+            forecast_id=data.get("forecast_id", ""),
+            error=data.get("error", ""),
+            event_id=data.get("event_id", ""),
+            generated_at=data.get("generated_at", ""),
+        )
