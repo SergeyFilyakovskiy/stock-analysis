@@ -256,30 +256,13 @@ services:
       - "traefik.http.services.portfolio-docs.loadbalancer.server.port=8000"
 
 
-
-  forecast-migrate:
-    build: ./services/forecast-service
-    command: alembic upgrade head
-    env_file: .env
-    environment:
-      SKIP_MIGRATIONS: "1"
-    restart: "no"
-    depends_on:
-      timescaledb: { condition: service_healthy }
-    networks:
-      - internal
-
-
   forecast-service:
     build: ./services/forecast-service
     restart: unless-stopped
     env_file: .env
-    environment:
-      SKIP_MIGRATIONS: "1"
     volumes:
       - forecast_models:/data/models
     depends_on:
-      forecast-migrate: { condition: service_completed_successfully }
       market-service: { condition: service_started }
       redis: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
@@ -304,7 +287,6 @@ services:
     volumes:
       - forecast_models:/data/models
     depends_on:
-      forecast-migrate: { condition: service_completed_successfully }
       market-service: { condition: service_started }
       redis: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }

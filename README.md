@@ -38,6 +38,7 @@
 | `fundamental-service` | 8000 | Финансовые отчёты, оценка (DCF, EV/EBITDA, P/E), скринер |
 | `technical-service` | 8000 | Индикаторы (SMA, EMA, RSI, MACD, Bollinger), паттерны |
 | `portfolio-service` | 8000 | Портфели, транзакции, вотчлисты, ценовые алерты |
+| `forecast-service` | 8000 | Наивный прогноз, ARIMA, градиентный бустинг, backtesting |
 | `notification-service` | 8000 | WebSocket-броадкаст обновлений цен и событий |
 
 ### Инфраструктура
