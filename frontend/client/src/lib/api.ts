@@ -1,5 +1,5 @@
 // Typed API helpers for all backend services
-import { API_BASE, apiRequest, setTokens, clearTokens, getRefreshToken } from "./queryClient";
+import { API_BASE, apiRequest, setTokens, clearTokens, getRefreshToken, getAccessToken } from "./queryClient";
 import type {
   TokenResponse,
   ProfileResponse,
@@ -10,6 +10,11 @@ import type {
   MarketIndexResponse,
   CompanyReportSchema,
   ScreenerResultSchema,
+  ForecastJobResponse,
+  ForecastResultResponse,
+  ForecastHistoryResponse,
+  ForecastModelListResponse,
+  ForecastModelResponse,
 } from "@shared/schema";
 
 // ── Auth ──────────────────────────────────────────────────
@@ -99,4 +104,55 @@ export const fundamentalApi = {
       tickers,
       include_valuation: includeValuation,
     }),
+};
+
+// ── Forecast ──────────────────────────────────────────────
+const FORECAST = "/api/v1/forecast";
+
+export const forecastApi = {
+  createJob: (data: { ticker: string; model_type: string; horizon: number }) =>
+    apiRequest<ForecastJobResponse>("POST", `${FORECAST}/jobs`, data),
+
+  getJob: (id: string) => apiRequest<ForecastJobResponse>("GET", `${FORECAST}/jobs/${id}`),
+
+  getResult: (id: string) => apiRequest<ForecastResultResponse>("GET", `${FORECAST}/results/${id}`),
+
+  getHistory: (params: Record<string, string | number | undefined>) => {
+    const qs = Object.entries(params)
+      .filter(([, value]) => value !== undefined && value !== "")
+      .map(([key, value]) => `${key}=${encodeURIComponent(String(value))}`)
+      .join("&");
+    return apiRequest<ForecastHistoryResponse>("GET", `${FORECAST}/history?${qs}`);
+  },
+
+  getModels: (ticker: string) =>
+    apiRequest<ForecastModelListResponse>("GET", `${FORECAST}/models?ticker=${encodeURIComponent(ticker)}&limit=100`),
+
+  getMyRole: () => apiRequest<{ user_id: string; role: string }>("GET", `${FORECAST}/roles/me`),
+
+  train: (ticker: string, modelType: string) =>
+    apiRequest<{ task_id: string; status: string }>("POST", `${FORECAST}/models/train`, {
+      ticker,
+      model_type: modelType,
+    }),
+
+  activate: (id: string) =>
+    apiRequest<ForecastModelResponse>("POST", `${FORECAST}/models/${id}/activate`),
+
+  archive: (id: string) =>
+    apiRequest<ForecastModelResponse>("POST", `${FORECAST}/models/${id}/archive`),
+
+  exportCsv: async (id: string) => {
+    const response = await fetch(`${API_BASE}${FORECAST}/results/${id}/export`, {
+      headers: { Authorization: `Bearer ${getAccessToken()}` },
+    });
+    if (!response.ok) throw new Error(await response.text());
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `forecast_${id}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  },
 };

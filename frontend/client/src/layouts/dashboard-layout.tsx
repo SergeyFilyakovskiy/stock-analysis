@@ -15,6 +15,7 @@ const NAV = [
   { href: "/",          icon: BarChart2,   label: "Market" },
   { href: "/screener",  icon: Search,      label: "Screener" },
   { href: "/compare",   icon: GitCompare,  label: "Compare" },
+  { href: "/forecast",  icon: LineChart,   label: "Forecast" },
 ];
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {

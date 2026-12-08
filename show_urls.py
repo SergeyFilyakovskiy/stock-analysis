@@ -38,6 +38,10 @@ SERVICE_URLS = {
         "https://api.localhost/ws",
         "https://docs-notification.localhost/docs",
     ),
+    "forecast-service": (
+        "https://api.localhost/api/v1/forecast",
+        "https://api.localhost/api/v1/forecast/docs",
+    ),
     "frontend": ("https://app.localhost/", None),
     "traefik": ("http://localhost:8080/dashboard/", None),
     "timescaledb": ("postgresql://timescaledb:5432", None),

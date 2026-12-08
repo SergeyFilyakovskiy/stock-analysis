@@ -12,6 +12,7 @@ import ChartPage from "./pages/chart";
 import FundamentalsPage from "./pages/fundamentals";
 import ScreenerPage from "./pages/screener";
 import ComparePage from "./pages/compare";
+import ForecastPage from "./pages/forecast";
 import NotFound from "./pages/not-found";
 
 export default function App() {
@@ -35,6 +36,7 @@ export default function App() {
                 <Route path="/fundamentals/:ticker" component={FundamentalsPage} />
                 <Route path="/screener" component={ScreenerPage} />
                 <Route path="/compare" component={ComparePage} />
+                <Route path="/forecast" component={ForecastPage} />
                 <Route component={NotFound} />
               </Switch>
             </DashboardLayout>
