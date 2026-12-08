@@ -1,13 +1,32 @@
 [project]
 name = "forecast-service"
 version = "0.1.0"
-description = "Add your description here"
+description = "Time-series and machine-learning stock price forecasts"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
-    "alembic>=1.20.1",
-    "fastapi>=0.165.2",
-    "pydantic-settings>=2.16.4",
-    "sqlalchemy[asyncio]>=2.1.10",
-    "uvicorn>=0.56.0",
+    "aio-pika>=9.6.2",
+    "alembic>=1.18.4",
+    "asyncpg>=0.31.0",
+    "celery>=5.6.3",
+    "fastapi>=0.136.1",
+    "grpcio>=1.80.0",
+    "joblib>=1.5.0",
+    "numpy>=2.3.0",
+    "pandas>=2.3.0",
+    "prometheus-fastapi-instrumentator>=7.1.0",
+    "psycopg2-binary>=2.9.12",
+    "pydantic-settings>=2.14.0",
+    "redis>=7.4.0",
+    "scikit-learn>=1.7.0",
+    "sqlalchemy[asyncio]>=2.0.49",
+    "statsmodels>=0.14.6",
+    "uvicorn>=0.46.0",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+asyncio_mode = "auto"
