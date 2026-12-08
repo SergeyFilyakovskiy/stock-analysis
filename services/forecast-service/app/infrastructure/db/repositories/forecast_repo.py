@@ -71,7 +71,11 @@ class ForecastRepository:
         limit: int,
         offset: int,
     ) -> tuple[list[ForecastResultModel], int]:
-        query = select(ForecastResultModel).join(ForecastResultModel.job)
+        query = (
+            select(ForecastResultModel)
+            .join(ForecastResultModel.job)
+            .options(selectinload(ForecastResultModel.points))
+        )
         if user_id is not None:
             query = query.where(ForecastResultModel.user_id == user_id)
         if ticker:
@@ -175,6 +179,14 @@ class ForecastRepository:
 
     async def get_backtest(self, run_id: UUID) -> BacktestRunModel | None:
         return await self.session.get(BacktestRunModel, run_id)
+
+    async def backtest_metrics(self, run_id: UUID) -> list[ModelMetricModel]:
+        result = await self.session.execute(
+            select(ModelMetricModel)
+            .where(ModelMetricModel.backtest_id == run_id)
+            .order_by(ModelMetricModel.horizon)
+        )
+        return list(result.scalars())
 
     async def mark_backtest_completed(self, run: BacktestRunModel) -> None:
         run.status = JobStatus.COMPLETED
