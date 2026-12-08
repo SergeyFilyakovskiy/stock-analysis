@@ -47,3 +47,4 @@ class MarketIndexDto:
     name:        str
     description: Optional[str]
     is_active:   bool
+    price:       Optional[Decimal]

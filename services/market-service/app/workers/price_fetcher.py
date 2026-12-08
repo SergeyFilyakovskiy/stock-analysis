@@ -101,6 +101,20 @@ async def _ingest_all(handler, tickers, from_dt, to_dt, interval, throttle=0, re
             await asyncio.sleep(throttle)
 
 
+async def _refresh_continuous_aggregate(engine, view, from_dt, to_dt) -> None:
+    from sqlalchemy import text
+
+    async with engine.connect() as connection:
+        connection = await connection.execution_options(isolation_level="AUTOCOMMIT")
+        await connection.execute(
+            text(
+                f"CALL refresh_continuous_aggregate('{view}', "
+                "CAST(:from_dt AS TIMESTAMPTZ), CAST(:to_dt AS TIMESTAMPTZ))"
+            ),
+            {"from_dt": from_dt, "to_dt": to_dt},
+        )
+
+
 async def _fetch_all_prices() -> None:
     engine, session_factory, redis, publisher, handler = _build_context()
     await publisher.connect()
@@ -120,16 +134,7 @@ async def _fetch_all_prices() -> None:
         )
 
         # Дневные бары за последние дни лежат ниже watermark ohlcv_1d
-        from sqlalchemy import text
-
-        async with session_factory() as session:
-            await session.execute(
-                text(
-                    "CALL refresh_continuous_aggregate('ohlcv_1d', :from_dt, :to_dt)"
-                ),
-                {"from_dt": from_dt, "to_dt": to_dt},
-            )
-            await session.commit()
+        await _refresh_continuous_aggregate(engine, "ohlcv_1d", from_dt, to_dt)
     finally:
         await publisher.close()
         await redis.aclose()
@@ -153,17 +158,8 @@ async def _fetch_daily_bars() -> None:
 
         # Исторические бары лежат ниже watermark continuous aggregates и
         # не видны real-time запросам, пока вьюхи явно не обновить
-        from sqlalchemy import text
-
-        async with session_factory() as session:
-            for view in ("ohlcv_1m", "ohlcv_1h", "ohlcv_1d"):
-                await session.execute(
-                    text(
-                        f"CALL refresh_continuous_aggregate('{view}', :from_dt, :to_dt)"
-                    ),
-                    {"from_dt": from_dt, "to_dt": to_dt},
-                )
-            await session.commit()
+        for view in ("ohlcv_1m", "ohlcv_1h", "ohlcv_1d"):
+            await _refresh_continuous_aggregate(engine, view, from_dt, to_dt)
     finally:
         await publisher.close()
         await redis.aclose()

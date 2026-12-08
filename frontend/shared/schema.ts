@@ -61,6 +61,7 @@ export interface MarketIndexResponse {
   name: string;
   description: string | null;
   is_active: boolean;
+  price: string | null;
 }
 
 export interface CompanySchema {

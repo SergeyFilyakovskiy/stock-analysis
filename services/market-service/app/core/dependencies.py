@@ -76,9 +76,10 @@ def get_search_securities_handler(
 
 
 def get_market_overview_handler(
-    repo: Annotated[MarketRepository, Depends(get_repo)],
+    repo:   Annotated[MarketRepository, Depends(get_repo)],
+    facade: Annotated[MarketDataFacade, Depends(get_facade)],
 ) -> GetMarketOverviewHandler:
-    return GetMarketOverviewHandler(repo=repo)
+    return GetMarketOverviewHandler(repo=repo, facade=facade)
 
 
 def get_dividends_handler(
