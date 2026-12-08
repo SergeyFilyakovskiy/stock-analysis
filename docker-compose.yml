@@ -17,6 +17,7 @@ volumes:
   rabbitmq_data:
   prometheus_data:
   grafana_data:
+  forecast_models:
 
 
 
@@ -254,6 +255,76 @@ services:
       - "traefik.http.routers.portfolio-docs.middlewares=rate-limit@file"
       - "traefik.http.services.portfolio-docs.loadbalancer.server.port=8000"
 
+
+
+  forecast-migrate:
+    build: ./services/forecast-service
+    command: alembic upgrade head
+    env_file: .env
+    environment:
+      SKIP_MIGRATIONS: "1"
+    restart: "no"
+    depends_on:
+      timescaledb: { condition: service_healthy }
+    networks:
+      - internal
+
+
+  forecast-service:
+    build: ./services/forecast-service
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SKIP_MIGRATIONS: "1"
+    volumes:
+      - forecast_models:/data/models
+    depends_on:
+      forecast-migrate: { condition: service_completed_successfully }
+      market-service: { condition: service_started }
+      redis: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    networks:
+      - internal
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=stock-analysis_internal"
+      - "traefik.http.routers.forecast.rule=Host(`api.localhost`) && PathPrefix(`/api/v1/forecast`)"
+      - "traefik.http.routers.forecast.service=forecast"
+      - "traefik.http.routers.forecast.middlewares=rate-limit@file,cors-headers@file,jwt-auth@file"
+      - "traefik.http.services.forecast.loadbalancer.server.port=8000"
+
+
+  forecast-worker:
+    build: ./services/forecast-service
+    command: celery -A app.workers.celery_app worker --loglevel=info --concurrency=1
+    env_file: .env
+    environment:
+      SKIP_MIGRATIONS: "1"
+    restart: unless-stopped
+    volumes:
+      - forecast_models:/data/models
+    depends_on:
+      forecast-migrate: { condition: service_completed_successfully }
+      market-service: { condition: service_started }
+      redis: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    networks:
+      - internal
+
+
+  forecast-beat:
+    build: ./services/forecast-service
+    command: celery -A app.workers.celery_app beat --loglevel=info
+    env_file: .env
+    environment:
+      SKIP_MIGRATIONS: "1"
+    restart: unless-stopped
+    depends_on:
+      forecast-worker: { condition: service_started }
+      redis: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    networks:
+      - internal
 
 
   notification-service:
