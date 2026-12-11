@@ -17,6 +17,7 @@ volumes:
   rabbitmq_data:
   prometheus_data:
   grafana_data:
+  model_artifacts:
 
 
 
@@ -61,6 +62,8 @@ services:
     restart: unless-stopped
     env_file: .env
     depends_on:
+      auth-migrate:
+        condition: service_completed_successfully
       timescaledb: { condition: service_healthy }
       redis: { condition: service_healthy }
     networks:
@@ -71,6 +74,18 @@ services:
       - "traefik.http.routers.auth.rule=Host(`api.localhost`) && PathPrefix(`/api/v1/auth`)"
       - "traefik.http.routers.auth.middlewares=rate-limit@file,cors-headers@file"
       - "traefik.http.services.auth.loadbalancer.server.port=8000"
+
+
+  # ─── Auth Service migrate ────────────────────
+  auth-migrate:
+    build: ./services/auth-service
+    command: alembic upgrade head
+    env_file: .env
+    restart: "no"
+    depends_on:
+      timescaledb: { condition: service_healthy }
+    networks:
+      - internal
 
 
 
