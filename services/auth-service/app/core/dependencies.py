@@ -1,17 +1,23 @@
 # app/core/dependencies.py
 from __future__ import annotations
 
+from uuid import UUID
+
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from app.application.commands.change_user_role import ChangeUserRoleHandler
 from app.application.commands.login_user import LoginUserHandler
 from app.application.commands.logout_user import LogoutUserHandler
 from app.application.commands.oauth_login import OAuthLoginHandler
 from app.application.commands.refresh_token import RefreshTokenHandler
 from app.application.commands.register_user import RegisterUserHandler
 from app.application.queries.get_user_profile import GetUserProfileHandler
+from app.application.queries.list_users import ListUsersHandler
 from app.application.queries.verify_token import VerifyTokenHandler
 from app.application.services.token_service import TokenService
+from app.domain.exceptions import InvalidRoleError, UserNotFoundError
+from app.domain.value_objects import Role
 from app.infrastructure.cache.redis_client import get_redis
 from app.infrastructure.cache.token_store import RedisTokenStore
 from app.infrastructure.db.repositories.user_repo import UserRepository
@@ -107,6 +113,18 @@ def get_profile_handler(
     return GetUserProfileHandler(user_repo)
 
 
+def get_change_role_handler(
+    user_repo = Depends(get_user_repo),
+) -> ChangeUserRoleHandler:
+    return ChangeUserRoleHandler(user_repo)
+
+
+def get_list_users_handler(
+    user_repo = Depends(get_user_repo),
+) -> ListUsersHandler:
+    return ListUsersHandler(user_repo)
+
+
 # ── Извлечение токена из заголовка ────────────────────────
 
 async def get_access_token(
@@ -118,3 +136,31 @@ async def get_access_token(
             detail="Authorization header missing",
         )
     return credentials.credentials
+
+
+# ── Ролевые проверки ───────────────────────────────────────
+
+def _role_dependency(required: str):
+    """
+    Фабрика зависимостей: проверяет роль по JWT.
+    Возвращает user_id (UUID) прошедшего проверку пользователя.
+    """
+
+    async def dependency(
+        access_token: str = Depends(get_access_token),
+    ):
+        payload = TokenService().decode_token(access_token)
+        role = Role(payload["role"])
+        if not role.has_role(required):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Requires role: {required}",
+            )
+        return UUID(payload["sub"])
+
+    return dependency
+
+
+require_user   = _role_dependency(Role.USER)
+require_analyst = _role_dependency(Role.ANALYST)
+require_admin  = _role_dependency(Role.ADMIN)

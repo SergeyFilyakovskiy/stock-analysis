@@ -70,6 +70,12 @@ class UserRepository(IUserRepo):
         )
         return bool(result)
 
+    async def list_all(self) -> list[User]:
+        result = await self.session.scalars(
+            select(UserORM).options(joinedload(UserORM.profile))
+        )
+        return [self._to_entity(orm) for orm in result.all()]
+
     # ── Profile ───────────────────────────────────────────
 
     async def get_profile(self, user_id: UUID) -> UserProfile | None:

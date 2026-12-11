@@ -32,6 +32,11 @@ class IUserRepo(ABC):
         """Проверка без загрузки всего объекта — быстрее чем get_by_email"""
         ...
 
+    @abstractmethod
+    async def list_all(self) -> list[User]:
+        """Все пользователи (для административных задач)"""
+        ...
+
     # ── OAuthAccount ──────────────────────────────────────
 
     @abstractmethod
