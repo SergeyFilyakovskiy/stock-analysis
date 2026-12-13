@@ -13,7 +13,8 @@ RUN groupadd -r appuser && useradd -r -g appuser appuser
 
 COPY --from=builder /app/.venv /app/.venv
 COPY --chown=appuser:appuser . .
-RUN chmod +x ./entrypoint.sh && chown appuser:appuser /app
+RUN chmod +x ./entrypoint.sh && chown appuser:appuser /app \
+    && mkdir -p /data/models && chown -R appuser:appuser /data/models
 
 ENV PATH="/app/.venv/bin:$PATH"
 ENV PYTHONUNBUFFERED=1

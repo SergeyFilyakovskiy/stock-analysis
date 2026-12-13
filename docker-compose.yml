@@ -17,7 +17,6 @@ volumes:
   rabbitmq_data:
   prometheus_data:
   grafana_data:
-  model_artifacts:
   forecast_models:
 
 
@@ -278,6 +277,7 @@ services:
     volumes:
       - forecast_models:/data/models
     depends_on:
+      timescaledb: { condition: service_healthy }
       market-service: { condition: service_started }
       redis: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
@@ -302,6 +302,7 @@ services:
     volumes:
       - forecast_models:/data/models
     depends_on:
+      timescaledb: { condition: service_healthy }
       market-service: { condition: service_started }
       redis: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }

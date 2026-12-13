@@ -25,22 +25,21 @@ class Config(BaseSettings):
     POSTGRES_PASSWORD: SecretStr = Field(validation_alias="POSTGRES_PASSWORD")
     POSTGRES_HOST: str = Field(validation_alias="POSTGRES_HOST")
     POSTGRES_PORT: int = Field(validation_alias="POSTGRES_PORT")
-    POSTGRES_DB_NAME: str = Field(validation_alias="POSTGRES_FORECAST_DB")
+    POSTGRES_DB_NAME: str = Field(
+        default="forecast_db", validation_alias="POSTGRES_FORECAST_DB"
+    )
 
     # Redis
     REDIS_PASSWORD: SecretStr = Field(validation_alias="REDIS_PASSWORD")
     REDIS_HOST: str = Field(validation_alias="REDIS_HOST")
     REDIS_PORT: str = Field(validation_alias="REDIS_PORT")
-    REDIS_DB: str = Field(validation_alias="REDIS_FORECAST_DB")
+    REDIS_DB: str = Field(default="5", validation_alias="REDIS_FORECAST_DB")
 
-    # RabbitMQ (публикация forecast.completed для notification-service)
+    # RabbitMQ (брокер Celery и публикация forecast.events для notification-service)
     RABBITMQ_USER: str = Field(validation_alias="RABBITMQ_USER")
     RABBITMQ_PASSWORD: SecretStr = Field(validation_alias="RABBITMQ_PASSWORD")
     RABBITMQ_HOST: str = Field(validation_alias="RABBITMQ_HOST")
     RABBITMQ_PORT: int = Field(validation_alias="RABBITMQ_PORT")
-    RABBITMQ_EXCHANGE: str = Field(
-        default="forecast.events", validation_alias="RABBITMQ_EXCHANGE"
-    )
 
     # JWT (проверка ролей на стороне сервиса; секрет тот же, что у auth-service)
     jwt_secret: SecretStr = Field(validation_alias="JWT_SECRET")
@@ -56,28 +55,24 @@ class Config(BaseSettings):
     GRPC_TIMEOUT: float = Field(default=10.0, validation_alias="GRPC_TIMEOUT")
 
     # ML / forecasting
-    MIN_HISTORY_OBSERVATIONS: int = Field(
+    MIN_HISTORY_LENGTH: int = Field(
         default=250, validation_alias="FORECAST_MIN_HISTORY"
     )
-    MAX_HORIZON_DAYS: int = Field(
-        default=20, validation_alias="FORECAST_MAX_HORIZON"
+    MAX_HORIZON: int = Field(default=20, validation_alias="FORECAST_MAX_HORIZON")
+    HISTORY_YEARS: int = Field(default=4, validation_alias="FORECAST_HISTORY_YEARS")
+    MODEL_STORAGE_PATH: str = Field(
+        default="/data/models", validation_alias="MODEL_STORAGE_PATH"
     )
-    MODEL_ARTIFACTS_DIR: str = Field(
-        default="/app/models", validation_alias="MODEL_ARTIFACTS_DIR"
-    )
-    RETRAIN_NEW_CANDLES_THRESHOLD: int = Field(
-        default=5, validation_alias="FORECAST_RETRAIN_THRESHOLD"
+    RETRAIN_NEW_BARS: int = Field(
+        default=5, validation_alias="FORECAST_RETRAIN_NEW_BARS"
     )
 
-    # Celery
-    CELERY_RESULT_BACKEND_DB: str = Field(
-        default="3", validation_alias="CELERY_RESULT_BACKEND_DB"
+    # Celery: еженедельное переобучение активных моделей
+    CELERY_WEEKLY_RETRAIN_DAY: str = Field(
+        default="sun", validation_alias="FORECAST_RETRAIN_DAY"
     )
-    CELERY_RETRAIN_WEEKDAY: int = Field(
-        default=6, validation_alias="CELERY_RETRAIN_WEEKDAY"
-    )  # воскресенье
-    CELERY_RETRAIN_HOUR: int = Field(
-        default=3, validation_alias="CELERY_RETRAIN_HOUR"
+    CELERY_WEEKLY_RETRAIN_HOUR: int = Field(
+        default=3, validation_alias="FORECAST_RETRAIN_HOUR"
     )
 
     # ── Computed URLs ──────────────────────────────────────────────────────────
@@ -99,21 +94,10 @@ class Config(BaseSettings):
         )
 
     @property
-    def db_migrations_url(self) -> str:
-        return self.db_sync_url
-
-    @property
     def redis_url(self) -> str:
         return (
             f"redis://:{self.REDIS_PASSWORD.get_secret_value()}"
             f"@{self.REDIS_HOST}:{self.REDIS_PORT}/{self.REDIS_DB}"
-        )
-
-    @property
-    def redis_celery_url(self) -> str:
-        return (
-            f"redis://:{self.REDIS_PASSWORD.get_secret_value()}"
-            f"@{self.REDIS_HOST}:{self.REDIS_PORT}/{self.CELERY_RESULT_BACKEND_DB}"
         )
 
     @property

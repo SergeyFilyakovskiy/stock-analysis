@@ -26,6 +26,12 @@ def fetch_daily_bars() -> None:
     asyncio.run(_fetch_daily_bars())
 
 
+@current_app.task(name="workers.backfill_daily_bars") # type: ignore
+def backfill_daily_bars(years: int = 4) -> None:
+    """Разовая загрузка глубокой дневной истории (например, для forecast-service)."""
+    asyncio.run(_backfill_daily_bars(years))
+
+
 def _build_context():
     from redis.asyncio import Redis
     from sqlalchemy.ext.asyncio import (
@@ -160,6 +166,28 @@ async def _fetch_daily_bars() -> None:
         # не видны real-time запросам, пока вьюхи явно не обновить
         for view in ("ohlcv_1m", "ohlcv_1h", "ohlcv_1d"):
             await _refresh_continuous_aggregate(engine, view, from_dt, to_dt)
+    finally:
+        await publisher.close()
+        await redis.aclose()
+        await engine.dispose()
+
+
+async def _backfill_daily_bars(years: int) -> None:
+    engine, session_factory, redis, publisher, handler = _build_context()
+    await publisher.connect()
+
+    try:
+        tickers = await _active_tickers(session_factory)
+
+        to_dt   = datetime.now(timezone.utc)
+        from_dt = to_dt - timedelta(days=365 * years)
+
+        await _ingest_all(
+            handler, tickers, from_dt, to_dt,
+            interval="1d", throttle=_throttle_delay(), retries=3,
+        )
+
+        await _refresh_continuous_aggregate(engine, "ohlcv_1d", from_dt, to_dt)
     finally:
         await publisher.close()
         await redis.aclose()

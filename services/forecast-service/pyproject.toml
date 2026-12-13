@@ -3,7 +3,7 @@ name = "forecast-service"
 version = "0.1.0"
 description = "Time-series and machine-learning stock price forecasts"
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.12"
 dependencies = [
     "aio-pika>=9.6.2",
     "alembic>=1.18.4",
@@ -11,6 +11,7 @@ dependencies = [
     "celery>=5.6.3",
     "fastapi>=0.136.1",
     "grpcio>=1.80.0",
+    "httpx>=0.28.1",
     "joblib>=1.5.0",
     "numpy>=2.3.0",
     "pandas>=2.3.0",
@@ -18,11 +19,19 @@ dependencies = [
     "protobuf>=6.31.1",
     "psycopg2-binary>=2.9.12",
     "pydantic-settings>=2.14.0",
+    "pyjwt>=2.10.0",
+    "pytest>=9.0.3",
+    "pytest-asyncio>=1.3.0",
     "redis>=7.4.0",
     "scikit-learn>=1.7.0",
     "sqlalchemy[asyncio]>=2.0.49",
     "statsmodels>=0.14.6",
     "uvicorn>=0.46.0",
+]
+
+[dependency-groups]
+dev = [
+    "aiosqlite>=0.22.1",
 ]
 
 [tool.pytest.ini_options]

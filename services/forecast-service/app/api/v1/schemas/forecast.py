@@ -2,7 +2,7 @@ from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 ModelName = Literal["naive", "arima", "hgb"]
@@ -26,8 +26,7 @@ class ForecastJobSchema(BaseModel):
     started_at: datetime | None = None
     completed_at: datetime | None = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ForecastJobListSchema(BaseModel):
@@ -44,8 +43,7 @@ class ForecastPointSchema(BaseModel):
     lower: float
     upper: float
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ForecastResultSchema(BaseModel):
@@ -101,8 +99,7 @@ class ModelMetricSchema(BaseModel):
     mape: float
     direction_accuracy: float
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ForecastModelSchema(BaseModel):
@@ -118,8 +115,7 @@ class ForecastModelSchema(BaseModel):
     created_at: datetime
     metrics: list[ModelMetricSchema] = []
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ForecastModelListSchema(BaseModel):

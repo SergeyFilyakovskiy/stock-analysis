@@ -19,6 +19,9 @@ celery_app.conf.update(
     enable_utc=True,
     task_acks_late=True,
     task_reject_on_worker_lost=True,
+    # Отдельная очередь: market-service использует очередь celery по умолчанию,
+    # общий брокер не должен доставлять его задачи forecast-worker'у
+    task_default_queue="forecast",
     beat_schedule={
         "weekly-retrain-active-models": {
             "task": "app.workers.tasks.retrain_active_models",

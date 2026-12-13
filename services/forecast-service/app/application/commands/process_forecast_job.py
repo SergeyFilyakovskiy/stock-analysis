@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime, timezone
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,6 +14,9 @@ from app.infrastructure.db.repositories.forecast_repo import ForecastRepository
 from app.infrastructure.grpc.client import MarketServiceClient
 from app.infrastructure.messaging.publisher import ForecastEventPublisher
 from app.infrastructure.ml.model_store import ModelStore
+
+
+logger = logging.getLogger(__name__)
 
 
 class ProcessForecastJobHandler:
@@ -36,10 +40,11 @@ class ProcessForecastJobHandler:
             forecast = await self.repository.get_forecast_by_job(job.id)
             return {"job_id": str(job.id), "forecast_id": str(forecast.id) if forecast else None}
 
-        job.status = JobStatus.RUNNING
-        job.started_at = datetime.now(timezone.utc)
-        job.error = None
+        if not await self.repository.claim_job(job.id):
+            # Задание уже обрабатывается другим воркером — повтор не нужен
+            return {"job_id": str(job.id), "status": job.status, "skipped": True}
         await self.session.commit()
+        await self.session.refresh(job)
 
         bars = prepare_history(
             await self.market_client.get_daily_history(job.ticker, settings.HISTORY_YEARS)
@@ -49,10 +54,18 @@ class ProcessForecastJobHandler:
             None if job.model_type == "auto" else job.model_type,
         )
         if not active:
-            await TrainModelsHandler(self.session, self.market_client).handle(job.ticker, job.model_type)
+            # job может быть expired после rollback внутри обучения —
+            # сохраняем значения заранее, чтобы избежать ленивой загрузки в finally
+            ticker = job.ticker
+            model_type = job.model_type
+            await self.repository.acquire_training_lock(ticker)
+            try:
+                await TrainModelsHandler(self.session, self.market_client).handle(ticker, model_type)
+            finally:
+                await self.repository.release_training_lock(ticker)
             active = await self.repository.active_models(
-                job.ticker,
-                None if job.model_type == "auto" else job.model_type,
+                ticker,
+                None if model_type == "auto" else model_type,
             )
         if not active:
             raise ModelNotFoundError(f"No active model for {job.ticker}")
@@ -90,11 +103,15 @@ class ProcessForecastJobHandler:
         job.status = JobStatus.COMPLETED
         job.completed_at = datetime.now(timezone.utc)
         await self.session.commit()
-        await self.publisher.publish("forecast.completed", {
-            "user_id": str(job.user_id),
-            "job_id": str(job.id),
-            "forecast_id": str(forecast.id),
-            "ticker": job.ticker,
-            "status": job.status,
-        })
+        try:
+            await self.publisher.publish("forecast.completed", {
+                "user_id": str(job.user_id),
+                "job_id": str(job.id),
+                "forecast_id": str(forecast.id),
+                "ticker": job.ticker,
+                "status": job.status,
+            })
+        except Exception:
+            # Сбой уведомления не отменяет сохранённый прогноз: frontend polled статус
+            logger.exception("Could not publish forecast.completed for job %s", job.id)
         return {"job_id": str(job.id), "forecast_id": str(forecast.id)}

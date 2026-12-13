@@ -64,12 +64,18 @@ def run_forecast_job(job_id: str) -> dict:
 def train_models(ticker: str, model_type: str = "auto") -> dict:
     async def _run():
         from app.application.commands.train_models import TrainModelsHandler
+        from app.infrastructure.db.repositories.forecast_repo import ForecastRepository
 
         engine, session_factory = _make_session_factory()
         try:
             async with session_factory() as session:
-                model_ids = await TrainModelsHandler(session).handle(ticker, model_type)
-                return {"ticker": ticker.upper(), "model_ids": model_ids}
+                repository = ForecastRepository(session)
+                await repository.acquire_training_lock(ticker.upper())
+                try:
+                    model_ids = await TrainModelsHandler(session).handle(ticker, model_type)
+                    return {"ticker": ticker.upper(), "model_ids": model_ids}
+                finally:
+                    await repository.release_training_lock(ticker.upper())
         finally:
             await engine.dispose()
 

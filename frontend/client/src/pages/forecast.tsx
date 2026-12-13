@@ -32,6 +32,7 @@ export default function ForecastPage() {
   const [resultId, setResultId] = useState<string | null>(null);
   const [historyModel, setHistoryModel] = useState("all");
   const [historyOffset, setHistoryOffset] = useState(0);
+  const [jobsOffset, setJobsOffset] = useState(0);
   const effectiveRole = forecastRole?.role ?? user?.role;
   const isAnalyst = effectiveRole === "analyst" || effectiveRole === "admin";
   const isAdmin = effectiveRole === "admin";
@@ -52,7 +53,7 @@ export default function ForecastPage() {
     queryKey: ["forecast-job", jobId],
     queryFn: () => forecastApi.getJob(jobId!),
     enabled: !!jobId && !resultId,
-    refetchInterval: job?.status === "FAILED" ? false : 3000,
+    refetchInterval: (query) => (query.state.data?.status === "FAILED" ? false : 3000),
   });
 
   useEffect(() => {
@@ -79,6 +80,12 @@ export default function ForecastPage() {
     queryKey: ["forecast-models", ticker],
     queryFn: () => forecastApi.getModels(ticker),
     enabled: !!ticker,
+  });
+
+  const { data: allJobs } = useQuery({
+    queryKey: ["forecast-all-jobs", jobsOffset],
+    queryFn: () => forecastApi.listJobs(HISTORY_LIMIT, jobsOffset),
+    enabled: isAdmin,
   });
 
   const createJob = useMutation({
@@ -297,6 +304,52 @@ export default function ForecastPage() {
           </div>
         </div>
       </div>
+
+      {isAdmin && (
+        <div className="bg-card border border-border rounded-lg overflow-hidden">
+          <div className="px-4 py-3 border-b border-border">
+            <h2 className="text-sm font-medium">All forecast jobs</h2>
+            <p className="text-xs text-muted-foreground">Admin view across all users</p>
+          </div>
+          <Table>
+            <TableHeader><TableRow>
+              <TableHead>Created</TableHead><TableHead>Ticker</TableHead><TableHead>Model</TableHead>
+              <TableHead>Horizon</TableHead><TableHead>Status</TableHead><TableHead>Error</TableHead><TableHead />
+            </TableRow></TableHeader>
+            <TableBody>
+              {(allJobs?.items ?? []).map((item) => (
+                <TableRow key={item.id}>
+                  <TableCell className="text-xs">{new Date(item.created_at).toLocaleString()}</TableCell>
+                  <TableCell className="font-mono">{item.ticker}</TableCell>
+                  <TableCell className="uppercase">{item.model_type}</TableCell>
+                  <TableCell>{item.horizon}d</TableCell>
+                  <TableCell>
+                    <Badge variant={item.status === "FAILED" ? "destructive" : item.status === "COMPLETED" ? "default" : "secondary"}>
+                      {item.status}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground max-w-48 truncate" title={item.error ?? ""}>{item.error ?? "—"}</TableCell>
+                  <TableCell>
+                    {item.forecast_id && (
+                      <Button size="sm" variant="ghost" onClick={() => openResult(item.forecast_id!, item.id)}>Open</Button>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+              {(allJobs?.items.length ?? 0) === 0 && (
+                <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">No jobs yet</TableCell></TableRow>
+              )}
+            </TableBody>
+          </Table>
+          <div className="flex items-center justify-between px-4 py-3 border-t border-border text-xs text-muted-foreground">
+            <span>{allJobs?.total ?? 0} jobs</span>
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" disabled={jobsOffset === 0} onClick={() => setJobsOffset(Math.max(0, jobsOffset - HISTORY_LIMIT))}>Previous</Button>
+              <Button size="sm" variant="outline" disabled={jobsOffset + HISTORY_LIMIT >= (allJobs?.total ?? 0)} onClick={() => setJobsOffset(jobsOffset + HISTORY_LIMIT)}>Next</Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <p className="text-xs text-muted-foreground leading-relaxed">
         Forecasts are analytical estimates based on historical data, not investment recommendations. Model accuracy is not guaranteed.

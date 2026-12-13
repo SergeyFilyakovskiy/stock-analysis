@@ -30,11 +30,11 @@ class RunBacktestHandler:
             return {"backtest_id": str(run.id), "status": run.status}
         run.status = JobStatus.RUNNING
         await self.session.commit()
-        bars = prepare_history(await self.market_client.get_daily_history(run.ticker, settings.HISTORY_YEARS))
-        minimum_cutoff = max(settings.MIN_HISTORY_LENGTH, len(bars) - run.horizon * run.origins)
-        cutoffs = np.linspace(minimum_cutoff, len(bars) - run.horizon, run.origins, dtype=int)
-        metrics = []
         try:
+            bars = prepare_history(await self.market_client.get_daily_history(run.ticker, settings.HISTORY_YEARS))
+            minimum_cutoff = max(settings.MIN_HISTORY_LENGTH, len(bars) - run.horizon * run.origins)
+            cutoffs = np.linspace(minimum_cutoff, len(bars) - run.horizon, run.origins, dtype=int)
+            metrics = []
             for horizon in range(1, run.horizon + 1):
                 actual_values, predicted_values, baseline_values = [], [], []
                 for cutoff in sorted(set(cutoffs.tolist())):
@@ -65,6 +65,7 @@ class RunBacktestHandler:
             return {"backtest_id": str(run.id), "status": run.status}
         except Exception as error:
             await self.session.rollback()
+            run = await self.repository.get_backtest(run_id)
             run.status = JobStatus.FAILED
             run.error = str(error)
             run.completed_at = datetime.now(timezone.utc)

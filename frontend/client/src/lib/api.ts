@@ -11,6 +11,7 @@ import type {
   CompanyReportSchema,
   ScreenerResultSchema,
   ForecastJobResponse,
+  ForecastJobListResponse,
   ForecastResultResponse,
   ForecastHistoryResponse,
   ForecastModelListResponse,
@@ -114,6 +115,9 @@ export const forecastApi = {
     apiRequest<ForecastJobResponse>("POST", `${FORECAST}/jobs`, data),
 
   getJob: (id: string) => apiRequest<ForecastJobResponse>("GET", `${FORECAST}/jobs/${id}`),
+
+  listJobs: (limit = 20, offset = 0) =>
+    apiRequest<ForecastJobListResponse>("GET", `${FORECAST}/jobs?limit=${limit}&offset=${offset}`),
 
   getResult: (id: string) => apiRequest<ForecastResultResponse>("GET", `${FORECAST}/results/${id}`),
 

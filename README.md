@@ -108,7 +108,23 @@ htpasswd -nB admin
 docker compose up -d
 ```
 
-Миграции БД запускаются автоматически через `entrypoint.sh` при старте auth-service, market-service, fundamental-service и portfolio-service. Для market worker и beat повторное применение миграций отключено.
+Миграции БД запускаются автоматически через `entrypoint.sh` при старте auth-service, market-service, fundamental-service, portfolio-service и forecast-service. Для market и forecast worker/beat повторное применение миграций отключено (`SKIP_MIGRATIONS=1`).
+
+`db/init/01_create_databases.sql` создаёт `forecast_db` только при инициализации **нового** тома PostgreSQL. Для существующего тома:
+
+```bash
+docker exec -it stock-analysis-timescaledb-1 psql -U postgres -c "CREATE DATABASE forecast_db;"
+docker exec -it stock-analysis-timescaledb-1 psql -U postgres -d forecast_db \
+  -c 'CREATE EXTENSION IF NOT EXISTS "uuid-ossp";'
+docker compose up -d forecast-service forecast-worker forecast-beat
+```
+
+Для прогнозирования нужно ≥ 250 дневных баров на тикер. Разовая загрузка истории за 4 года:
+
+```bash
+docker compose exec -T market-worker celery -A app.workers.celery_app \
+  call workers.backfill_daily_bars --kwargs '{"years": 4}'
+```
 
 ---
 
@@ -132,8 +148,16 @@ docker compose up -d
 | `POLYGON_API_KEY` | Ключ Polygon.io | — |
 | `GRAFANA_ADMIN_PASSWORD` | Пароль admin в Grafana | — |
 | `PRICE_FETCH_INTERVAL_SECONDS` | Интервал опроса цен Celery | `60` |
-| `MARKET_GRPC_HOST` | Хост gRPC market-service | `market-service` |
-| `MARKET_GRPC_PORT` | Порт gRPC market-service | `50051` |
+| `MARKET_SERVICE_HOST` | Хост gRPC market-service | `market-service` |
+| `MARKET_SERVICE_PORT` | Порт gRPC market-service | `50051` |
+| `POSTGRES_FORECAST_DB` | БД forecast-service | `forecast_db` |
+| `REDIS_FORECAST_DB` | Redis DB forecast (Celery backend) | `5` |
+| `FORECAST_MIN_HISTORY` | Минимум дневных баров для обучения | `250` |
+| `FORECAST_MAX_HORIZON` | Максимальный горизонт прогноза | `20` |
+| `FORECAST_HISTORY_YEARS` | Окно загружаемой истории, лет | `4` |
+| `FORECAST_RETRAIN_NEW_BARS` | Порог новых свечей для переобучения | `5` |
+| `FORECAST_RETRAIN_DAY` / `FORECAST_RETRAIN_HOUR` | Еженедельное переобучение | `sun` / `3` |
+| `MODEL_STORAGE_PATH` | Каталог файлов моделей (Docker-том) | `/data/models` |
 
 ---
 
@@ -201,6 +225,30 @@ Authorization: Bearer <access_token>
 | `GET/POST/DELETE` | `/watchlists` | Вотчлисты |
 | `GET/POST/DELETE` | `/alerts` | Ценовые алерты |
 
+### Forecast — `/api/v1/forecast`
+
+Прогноз цен на 1–20 торговых дней: наивная модель, ARIMA, градиентный бустинг;
+доверительный интервал, метрики, backtesting, переобучение. Роли: `user` ⊂ `analyst` ⊂ `admin`.
+Подробно: `services/forecast-service/README.md`.
+
+| Метод | Путь | Описание | Доступ |
+|---|---|---|---|
+| `POST` | `/jobs` | Задание на прогноз (`Idempotency-Key`) | user+ |
+| `GET` | `/jobs/{id}` | Статус задания | владелец/admin |
+| `GET` | `/jobs` | Все задания | admin |
+| `GET` | `/results/{id}` | Прогноз: точки, интервал, изменение цены | владелец/admin |
+| `GET` | `/results/{id}/export` | Экспорт CSV | владелец/admin |
+| `GET` | `/history` | История с фильтрами/сортировкой/пагинацией | user+ |
+| `GET` | `/models` | Модели и версии | user+ |
+| `GET` | `/compare` | Сравнение активных моделей | analyst+ |
+| `POST` | `/models/train` | Обучение / переобучение | analyst+ |
+| `POST` | `/models/{id}/activate` | Активация версии | admin |
+| `POST` | `/models/{id}/archive` | Архивирование версии | admin |
+| `POST` | `/backtests` | Историческая проверка | analyst+ |
+| `GET` | `/backtests/{id}` | Результат backtesting | analyst+ |
+| `GET` | `/roles/me` | Текущая роль | user+ |
+| `PUT/DELETE` | `/roles/{user_id}` | Локальное переопределение роли | admin |
+
 ---
 
 ## OAuth — настройка
@@ -222,6 +270,41 @@ Authorization: Bearer <access_token>
    https://api.localhost/api/v1/auth/oauth/github/callback
    ```
 3. Вставить `GITHUB_CLIENT_ID` и `GITHUB_CLIENT_SECRET` в `.env`
+
+---
+
+## Прогнозирование — руководство пользователя
+
+Страница **«Forecast»** в SPA (`https://app.localhost`, пункт меню Forecast):
+
+1. Выберите инструмент поиском или введите тикер (например, `AAPL`).
+2. Выберите модель: `Auto` (лучшая по validation), `Naive`, `ARIMA` или
+   `Gradient boosting`; горизонт — 1–20 торговых дней.
+3. Нажмите **Run forecast**. Статус задания обновляется каждые 3 секунды;
+   о готовности приходит WebSocket-уведомление.
+4. Результат: график истории и прогноза с доверительным интервалом (~90%),
+   ожидаемая цена на конец горизонта, абсолютное и процентное изменение,
+   таблица сравнения моделей с метриками (validation/test отдельно),
+   период обучения. Кнопка **CSV** выгружает прогноз.
+5. Внизу — история прогнозов с фильтром по модели и пагинацией; **Open**
+   открывает сохранённый результат.
+
+Если активной модели ещё нет, она обучается автоматически при первом запуске
+(нужно ≥ 250 дневных баров истории). При нехватке данных или недоступности
+market-service задание получает статус `FAILED` с текстом ошибки; повтор безопасен.
+
+**Аналитик** дополнительно может запускать обучение/переобучение (**Train models**),
+историческую проверку (backtesting) и сравнение версий. **Администратор** —
+активировать/архивировать версии моделей, видеть все задания пользователей и
+управлять ролями forecast-service (`PUT /api/v1/forecast/roles/{user_id}`).
+
+Модели переобучаются по расписанию (еженедельно и при накоплении новых свечей);
+лучшая по validation версия активируется автоматически, предыдущие сохраняются
+для сравнения и отката.
+
+> Прогнозы — аналитическая оценка на исторических данных, не инвестиционная
+> рекомендация. Точность не гарантируется; результаты экспериментов —
+> в `reports/experiments.md`.
 
 ---
 
@@ -252,6 +335,7 @@ stock-analysis/
 │   ├── fundamental-service/ # Фундаментальный анализ
 │   ├── technical-service/   # Технический анализ
 │   ├── portfolio-service/   # Портфели и алерты
+│   ├── forecast-service/    # Прогнозы: naive / ARIMA / градиентный бустинг
 │   └── notification-service/# WebSocket уведомления
 ├── frontend/                # React + TypeScript SPA
 ├── traefik/
@@ -300,7 +384,8 @@ uv run celery -A app.workers.celery_app beat --loglevel=info
 
 ## Технологический стек
 
-**Backend:** Python 3.12+, FastAPI, SQLAlchemy 2, Alembic, python-jose, authlib, Celery, gRPC  
+**Backend:** Python 3.12+, FastAPI, SQLAlchemy 2, Alembic, python-jose, authlib, Celery, gRPC;
+forecast-service: statsmodels (ARIMA), scikit-learn (HistGradientBoostingRegressor), joblib  
 **Frontend:** React 18, TypeScript, Vite, Tailwind CSS, shadcn/ui, lightweight-charts  
 **Инфраструктура:** Docker Compose, Traefik v3, TimescaleDB (pg16), Redis 7, RabbitMQ 3.13  
 **Мониторинг:** Prometheus, Grafana, postgres-exporter, redis-exporter

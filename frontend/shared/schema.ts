@@ -149,6 +149,13 @@ export interface ForecastJobResponse {
   completed_at: string | null;
 }
 
+export interface ForecastJobListResponse {
+  items: ForecastJobResponse[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
 export interface ForecastPointResponse {
   step: number;
   target_date: string;

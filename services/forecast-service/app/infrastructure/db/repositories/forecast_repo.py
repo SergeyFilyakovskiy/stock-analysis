@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from uuid import UUID
 
-from sqlalchemy import asc, desc, func, select, update
+from sqlalchemy import asc, desc, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -20,8 +20,8 @@ class ForecastRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
-    async def get_job(self, job_id: UUID) -> ForecastJobModel | None:
-        return await self.session.get(ForecastJobModel, job_id)
+    async def get_job(self, job_id: UUID | str) -> ForecastJobModel | None:
+        return await self.session.get(ForecastJobModel, UUID(str(job_id)))
 
     async def create_job(self, job: ForecastJobModel) -> ForecastJobModel:
         self.session.add(job)
@@ -36,6 +36,31 @@ class ForecastRepository:
             )
         )
         return result.scalar_one_or_none()
+
+    async def claim_job(self, job_id: UUID) -> bool:
+        """Атомарный перевод PENDING/FAILED → RUNNING: защита от параллельной обработки."""
+        result = await self.session.execute(
+            update(ForecastJobModel)
+            .where(
+                ForecastJobModel.id == job_id,
+                ForecastJobModel.status.in_([JobStatus.PENDING, JobStatus.FAILED]),
+            )
+            .values(status=JobStatus.RUNNING, started_at=datetime.now(timezone.utc), error=None)
+        )
+        return result.rowcount > 0
+
+    async def acquire_training_lock(self, ticker: str) -> None:
+        """Сессионная advisory-блокировка PostgreSQL: одно обучение на тикер."""
+        await self.session.execute(
+            text("SELECT pg_advisory_lock(hashtext(:key))"),
+            {"key": f"forecast-train:{ticker}"},
+        )
+
+    async def release_training_lock(self, ticker: str) -> None:
+        await self.session.execute(
+            text("SELECT pg_advisory_unlock(hashtext(:key))"),
+            {"key": f"forecast-train:{ticker}"},
+        )
 
     async def list_jobs(self, limit: int, offset: int) -> tuple[list[ForecastJobModel], int]:
         total = await self.session.scalar(select(func.count(ForecastJobModel.id)))
@@ -177,8 +202,8 @@ class ForecastRepository:
         await self.session.flush()
         return run
 
-    async def get_backtest(self, run_id: UUID) -> BacktestRunModel | None:
-        return await self.session.get(BacktestRunModel, run_id)
+    async def get_backtest(self, run_id: UUID | str) -> BacktestRunModel | None:
+        return await self.session.get(BacktestRunModel, UUID(str(run_id)))
 
     async def backtest_metrics(self, run_id: UUID) -> list[ModelMetricModel]:
         result = await self.session.execute(
