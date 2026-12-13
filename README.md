@@ -358,6 +358,21 @@ stock-analysis/
 
 ## Разработка
 
+### Makefile — тесты и отладка
+
+```bash
+make help                 # список всех команд
+make test                 # pytest всех backend-сервисов
+make test-forecast        # один сервис: auth/market/fundamental/technical/portfolio/notification/forecast
+make test-forecast ARGS="-k rbac -x"
+make run-forecast         # uvicorn --reload для отладки (порты 8001–8007, см. Makefile)
+make worker-forecast      # Celery worker локально (также beat-forecast, worker-market, beat-market)
+make migrate-forecast     # alembic upgrade head (также migrate-all)
+make logs SVC=forecast-service   # логи; также restart, exec, build, up, down, ps
+make backfill YEARS=4     # загрузка дневной истории для прогнозов
+make frontend-check-docker       # tsc в Node 20 (host npm 9.x не поддерживает alias-зависимости)
+```
+
 ### Запуск отдельного сервиса локально
 
 ```bash
