@@ -68,8 +68,6 @@ services:
     restart: unless-stopped
     env_file: .env
     depends_on:
-      auth-migrate:
-        condition: service_completed_successfully
       timescaledb: { condition: service_healthy }
       redis: { condition: service_healthy }
     networks:
@@ -85,19 +83,6 @@ services:
       - "traefik.http.routers.auth-docs.service=auth-docs"
       - "traefik.http.routers.auth-docs.middlewares=rate-limit@file"
       - "traefik.http.services.auth-docs.loadbalancer.server.port=8000"
-
-
-  # ─── Auth Service migrate ────────────────────
-  auth-migrate:
-    build: ./services/auth-service
-    command: alembic upgrade head
-    env_file: .env
-    restart: "no"
-    depends_on:
-      timescaledb: { condition: service_healthy }
-    networks:
-      - internal
-
 
 
   market-service:
