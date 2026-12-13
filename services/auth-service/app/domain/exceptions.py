@@ -19,3 +19,11 @@ class TooManyAttemptsError(AuthServiceError):
 
 class InvalidTokenError(AuthServiceError):
     pass
+
+class ForbiddenError(AuthServiceError):
+    """Недостаточно прав для операции"""
+    pass
+
+class InvalidRoleError(AuthServiceError):
+    """Роль недоступна или пользователь не найден"""
+    pass

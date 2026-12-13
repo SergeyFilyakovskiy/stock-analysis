@@ -1,9 +1,10 @@
-from collections.abc import AsyncGenerator
-
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import (
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 
 from app.core.config import settings
-
 
 engine = create_async_engine(
     settings.db_async_url,
@@ -20,7 +21,7 @@ AsyncSessionFactory = async_sessionmaker(
 )
 
 
-async def get_session() -> AsyncGenerator[AsyncSession, None]:
+async def get_session():
     async with AsyncSessionFactory() as session:
         try:
             yield session

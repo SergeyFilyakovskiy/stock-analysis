@@ -1,50 +1,92 @@
-from collections.abc import AsyncGenerator, Callable
+# app/core/dependencies.py
+from __future__ import annotations
+
 from uuid import UUID
 
-from fastapi import Depends, Header, HTTPException
+import jwt as pyjwt
+from fastapi import Depends, Header, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domain.entities import CurrentUser
-from app.domain.exceptions import AccessDeniedError
-from app.infrastructure.db.repositories.forecast_repo import ForecastRepository
-from app.infrastructure.db.repositories.role_repo import RoleRepository
-from app.infrastructure.db.session import get_session
+from app.core.config import settings
+from app.infrastructure.db.session import AsyncSessionFactory
+
+bearer_scheme = HTTPBearer(auto_error=False)
+
+ALLOWED_ROLES = {"user", "analyst", "admin"}
+
+# Иерархия прав: роль включает себя и все роли ниже
+ROLE_HIERARCHY = {
+    "user":    {"user"},
+    "analyst": {"analyst", "user"},
+    "admin":   {"admin", "analyst", "user"},
+}
 
 
-async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
-    async for session in get_session():
-        yield session
+# ── Инфраструктурные зависимости ──────────────────────────
+
+async def get_session() -> AsyncSession:
+    async with AsyncSessionFactory() as session:
+        try:
+            yield session
+            await session.commit()
+        except Exception:
+            await session.rollback()
+            raise
 
 
-def get_repository(session: AsyncSession = Depends(get_db_session)) -> ForecastRepository:
-    return ForecastRepository(session)
+# ── Аутентификация / авторизация ───────────────────────────
+
+def _decode_role(access_token: str) -> tuple[UUID, str]:
+    """Проверяет JWT (подпись тем же секретом, что auth-service) и возвращает (user_id, role)"""
+    try:
+        payload = pyjwt.decode(
+            access_token,
+            settings.jwt_secret.get_secret_value(),
+            algorithms=[settings.jwt_algorithm],
+        )
+    except pyjwt.ExpiredSignatureError:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail="Token expired")
+    except pyjwt.JWTError:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+
+    role = payload.get("role", "")
+    if role not in ALLOWED_ROLES:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail=f"Unknown role: {role}")
+    return UUID(payload["sub"]), role
 
 
 async def get_current_user(
-    x_user_id: str | None = Header(default=None),
-    x_user_role: str | None = Header(default=None),
-    session: AsyncSession = Depends(get_db_session),
-) -> CurrentUser:
-    if not x_user_id or not x_user_role:
-        raise HTTPException(status_code=401, detail="Missing user identity headers")
-    try:
-        user_id = UUID(x_user_id)
-    except ValueError as error:
-        raise HTTPException(status_code=401, detail="Invalid X-User-Id format") from error
-    if x_user_role not in {"user", "admin", "analyst"}:
-        raise HTTPException(status_code=401, detail="Invalid X-User-Role header")
-    override = await RoleRepository(session).get_role(user_id)
-    return CurrentUser(user_id=user_id, role=override or x_user_role)
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> tuple[UUID, str]:
+    if not credentials:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authorization header missing",
+        )
+    return _decode_role(credentials.credentials)
 
 
-def require_roles(*roles: str) -> Callable:
-    async def dependency(user: CurrentUser = Depends(get_current_user)) -> CurrentUser:
-        if user.role not in roles:
-            raise HTTPException(status_code=403, detail="Insufficient permissions")
-        return user
+def _role_dependency(required: str):
+    """
+    Фабрика зависимостей: проверяет роль по JWT.
+    Возвращает user_id (UUID) прошедшего проверку пользователя.
+    """
+
+    async def dependency(
+        current: tuple[UUID, str] = Depends(get_current_user),
+    ) -> UUID:
+        user_id, role = current
+        if required not in ROLE_HIERARCHY.get(role, set()):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Requires role: {required}",
+            )
+        return user_id
+
     return dependency
 
 
-def ensure_owner(owner_id: UUID, user: CurrentUser) -> None:
-    if user.role != "admin" and owner_id != user.user_id:
-        raise AccessDeniedError("Access denied")
+require_user    = _role_dependency("user")
+require_analyst = _role_dependency("analyst")
+require_admin   = _role_dependency("admin")

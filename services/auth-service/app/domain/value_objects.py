@@ -54,6 +54,7 @@ class RoleEnum(StrEnum):
     """
     
     ADMIN = 'admin'
+    ANALYST = 'analyst'
     USER = 'user'
 
 
@@ -63,8 +64,16 @@ class Role:
     value: str
 
     ADMIN = 'admin'
+    ANALYST = 'analyst'
     USER = 'user'
-    ALLOWED_ROLES = {USER, ADMIN}
+    ALLOWED_ROLES = {USER, ANALYST, ADMIN}
+
+    # Иерархия прав: роль включает себя и все роли ниже
+    _HIERARCHY = {
+        USER:    {USER},
+        ANALYST: {ANALYST, USER},
+        ADMIN:   {ADMIN, ANALYST, USER},
+    }
 
     def __post_init__(self):
         if self.value not in self.ALLOWED_ROLES:
@@ -72,6 +81,10 @@ class Role:
         
     def is_admin(self) -> bool:
         return self.value == self.ADMIN
+
+    def has_role(self, required: str) -> bool:
+        """Админ подразумевает аналитика, аналитик — пользователя"""
+        return required in self._HIERARCHY.get(self.value, set())
     
     @property
     def as_enum(self) -> RoleEnum:

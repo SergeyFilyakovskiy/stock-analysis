@@ -18,5 +18,7 @@ CREATE EXTENSION IF NOT EXISTS timescaledb_toolkit;
 \c portfolio_db
 CREATE EXTENSION IF NOT EXISTS timescaledb;
 
+CREATE DATABASE forecast_db;
+
 \c forecast_db
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
