@@ -16,6 +16,10 @@ import type {
   ForecastHistoryResponse,
   ForecastModelListResponse,
   ForecastModelResponse,
+  BacktestAcceptedResponse,
+  BacktestRunResponse,
+  UserSummaryResponse,
+  ForecastRoleResponse,
 } from "@shared/schema";
 
 // ── Auth ──────────────────────────────────────────────────
@@ -32,6 +36,11 @@ export const authApi = {
   logout: () => apiRequest<void>("POST", `${AUTH}/logout`),
 
   me: () => apiRequest<ProfileResponse>("GET", `${AUTH}/me`),
+
+  listUsers: () => apiRequest<UserSummaryResponse[]>("GET", `${AUTH}/users`),
+
+  setRole: (userId: string, role: string) =>
+    apiRequest<ProfileResponse>("PATCH", `${AUTH}/users/${userId}/role`, { role }),
 
   refresh: async () => {
     const rt = getRefreshToken();
@@ -133,6 +142,19 @@ export const forecastApi = {
     apiRequest<ForecastModelListResponse>("GET", `${FORECAST}/models?ticker=${encodeURIComponent(ticker)}&limit=100`),
 
   getMyRole: () => apiRequest<{ user_id: string; role: string }>("GET", `${FORECAST}/roles/me`),
+
+  listRoleOverrides: () => apiRequest<ForecastRoleResponse[]>("GET", `${FORECAST}/roles`),
+
+  setRoleOverride: (userId: string, role: string) =>
+    apiRequest<ForecastRoleResponse>("PUT", `${FORECAST}/roles/${userId}`, { role }),
+
+  clearRoleOverride: (userId: string) =>
+    apiRequest<void>("DELETE", `${FORECAST}/roles/${userId}`),
+
+  createBacktest: (data: { ticker: string; model_type: string; horizon: number; origins: number }) =>
+    apiRequest<BacktestAcceptedResponse>("POST", `${FORECAST}/backtests`, data),
+
+  getBacktest: (id: string) => apiRequest<BacktestRunResponse>("GET", `${FORECAST}/backtests/${id}`),
 
   train: (ticker: string, modelType: string) =>
     apiRequest<{ task_id: string; status: string }>("POST", `${FORECAST}/models/train`, {

@@ -20,8 +20,9 @@ from app.application.queries.get_financial_reports import (
     GetFinancialReportsQuery,
 )
 from app.builders.company_report_builder import CompanyReportBuilder
-from app.core.dependencies import get_company_metrics_handler, get_financial_reports_handler, get_report_builder
+from app.core.dependencies import get_company_metrics_handler, get_financial_reports_handler, get_market_client, get_report_builder
 from app.domain.exceptions import CompanyNotFoundError, MetricsNotFoundError
+from app.grpc_client.market_client import MarketServiceClient
 from app.valuation.dcf import DCFModel
 from app.valuation.pe_relative import PERelativeModel
 from app.valuation.ev_ebitda import EVEBITDAModel
@@ -95,12 +96,17 @@ async def get_full_report(
     ticker: str,
     valuation_model: str = Query("dcf", pattern="^(dcf|pe|ev_ebitda)$"),
     builder: CompanyReportBuilder = Depends(get_report_builder),
+    market_client: MarketServiceClient = Depends(get_market_client),
 ) -> CompanyReportSchema:
     """Полный отчёт через Builder-паттерн."""
     model_map = {"dcf": DCFModel(), "pe": PERelativeModel(), "ev_ebitda": EVEBITDAModel()}
     try:
+        current_price = await market_client.get_last_price(ticker.upper())
+    except Exception:
+        current_price = Decimal("0")
+    try:
         report = await (
-            builder(ticker.upper())
+            builder(ticker.upper(), current_price)
             .with_basic_info()
             .with_financial_metrics()
             .with_valuation(model_map[valuation_model])

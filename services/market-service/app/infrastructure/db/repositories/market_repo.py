@@ -25,6 +25,16 @@ _INTERVAL_VIEW_MAP = {
     "1w":  "ohlcv_1d",
 }
 
+# Интервалы, которых нет среди continuous aggregates: ресэмплинг из ближайшего
+# более мелкого агрегата (иначе 5m/15m отдавали бы минутные бары как есть)
+_INTERVAL_RESAMPLE_MAP = {
+    "5m":  ("ohlcv_1m", "5 minutes"),
+    "15m": ("ohlcv_1m", "15 minutes"),
+    "30m": ("ohlcv_1m", "30 minutes"),
+    "4h":  ("ohlcv_1h", "4 hours"),
+    "1w":  ("ohlcv_1d", "1 week"),
+}
+
 
 def _to_security(m: SecurityModel) -> Security:
     return Security(
@@ -120,15 +130,31 @@ class MarketRepository(IMarketRepository):
         to_dt: datetime,
         interval: str,
     ) -> list[PriceBar]:
-        view = _INTERVAL_VIEW_MAP.get(interval, "ohlcv_1m")
-        stmt = f"""
-            SELECT bucket AS time, ticker, open, high, low, close, volume
-            FROM {view}
-            WHERE ticker = :ticker
-              AND bucket >= :from_dt
-              AND bucket <= :to_dt
-            ORDER BY bucket
-        """
+        resample = _INTERVAL_RESAMPLE_MAP.get(interval)
+        if resample:
+            view, bucket = resample
+            stmt = f"""
+                SELECT time_bucket('{bucket}', bucket) AS time, ticker,
+                       first(open, bucket) AS open, max(high) AS high,
+                       min(low) AS low, last(close, bucket) AS close,
+                       sum(volume) AS volume
+                FROM {view}
+                WHERE ticker = :ticker
+                  AND bucket >= :from_dt
+                  AND bucket <= :to_dt
+                GROUP BY 1, 2
+                ORDER BY 1
+            """
+        else:
+            view = _INTERVAL_VIEW_MAP.get(interval, "ohlcv_1m")
+            stmt = f"""
+                SELECT bucket AS time, ticker, open, high, low, close, volume
+                FROM {view}
+                WHERE ticker = :ticker
+                  AND bucket >= :from_dt
+                  AND bucket <= :to_dt
+                ORDER BY bucket
+            """
         async with self._session_factory() as session:
             rows = await session.execute(
                 text(stmt),

@@ -119,9 +119,15 @@ docker exec -it stock-analysis-timescaledb-1 psql -U postgres -d forecast_db \
 docker compose up -d forecast-service forecast-worker forecast-beat
 ```
 
-Для прогнозирования нужно ≥ 250 дневных баров на тикер. Разовая загрузка истории за 4 года:
+Для прогнозирования нужно ≥ 250 дневных баров на тикер. Варианты наполнения истории:
 
 ```bash
+# Реальные дневные OHLCV за 4 года из публичного Yahoo Finance (без ключей).
+# Требует MOCK_DATA_PROVIDERS=0, иначе beat перезапишет бары моками.
+python3 yahoo_bootstrap.py | \
+  docker exec -i stock-analysis-timescaledb-1 psql -U postgres -d market_db -v ON_ERROR_STOP=1
+
+# Либо через провайдеры проекта (mock-режим или live с квотами Massive/AV):
 docker compose exec -T market-worker celery -A app.workers.celery_app \
   call workers.backfill_daily_bars --kwargs '{"years": 4}'
 ```

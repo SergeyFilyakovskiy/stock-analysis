@@ -20,7 +20,7 @@ from app.core.dependencies import (
 )
 from app.domain.exceptions import InvalidRoleError, UserNotFoundError
 
-router = APIRouter(prefix="/users", tags=["Users"])
+router = APIRouter(prefix="/auth/users", tags=["Users"])
 
 
 @router.get(

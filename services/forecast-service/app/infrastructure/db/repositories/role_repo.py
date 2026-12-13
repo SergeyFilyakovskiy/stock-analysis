@@ -16,6 +16,12 @@ class RoleRepository:
         )
         return result.scalar_one_or_none()
 
+    async def list_roles(self) -> list[ForecastUserRoleModel]:
+        result = await self.session.execute(
+            select(ForecastUserRoleModel).order_by(ForecastUserRoleModel.updated_at.desc())
+        )
+        return list(result.scalars().all())
+
     async def set_role(self, user_id: UUID, role: str) -> ForecastUserRoleModel:
         model = await self.session.get(ForecastUserRoleModel, user_id)
         if model is None:

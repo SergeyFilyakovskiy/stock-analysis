@@ -16,6 +16,15 @@ async def get_my_role(user: CurrentUser = Depends(get_current_user)) -> RoleSche
     return RoleSchema(user_id=user.user_id, role=user.role)
 
 
+@router.get("", response_model=list[RoleSchema])
+async def list_roles(
+    user: CurrentUser = Depends(require_roles("admin")),
+    session=Depends(get_db_session),
+) -> list[RoleSchema]:
+    rows = await RoleRepository(session).list_roles()
+    return [RoleSchema(user_id=row.user_id, role=row.role) for row in rows]
+
+
 @router.put("/{user_id}", response_model=RoleSchema)
 async def set_role(
     user_id: UUID,

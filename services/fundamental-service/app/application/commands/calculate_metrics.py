@@ -33,8 +33,8 @@ def calculate_metrics(
 ) -> FinancialMetrics:
     """
     Считает метрики из последнего годового отчёта, текущей цены и market cap.
-    Часть полей (ROE, debt/equity и др.) требует баланса, которого нет
-    в Alpha Vantage INCOME_STATEMENT — они остаются None.
+    Балансовые метрики (P/B, EV/EBITDA, ROE, ROA, ROIC, debt/equity) считаются,
+    когда в отчёте есть баланс; без баланса остаются None.
     P/E предпочтительно считается как market_cap/net_income: reportedEPS
     в годовых отчётах AV обычно пустой.
     """
@@ -44,13 +44,28 @@ def calculate_metrics(
     elif price and report.eps and report.eps > 0:
         pe = price / report.eps
 
+    invested_capital = None
+    if report.total_equity is not None and report.total_debt is not None:
+        invested_capital = report.total_equity + report.total_debt
+        if report.cash_and_equivalents is not None:
+            invested_capital -= report.cash_and_equivalents
+
+    enterprise_value = None
+    if market_cap is not None and report.total_debt is not None:
+        enterprise_value = market_cap + report.total_debt
+        if report.cash_and_equivalents is not None:
+            enterprise_value -= report.cash_and_equivalents
+
     return FinancialMetrics(
         ticker=report.ticker,
         calculated_at=date.today(),
         pe=pe,
+        pb=_ratio(market_cap, report.total_equity),
         ps=_ratio(market_cap, report.revenue),
+        ev_ebitda=_ratio(enterprise_value, report.ebitda),
         roe=_ratio(report.net_income, report.total_equity),
         roa=_ratio(report.net_income, report.total_assets),
+        roic=_ratio(report.net_income, invested_capital),
         gross_margin=_ratio(report.gross_profit, report.revenue),
         net_margin=_ratio(report.net_income, report.revenue),
         ebitda_margin=_ratio(report.ebitda, report.revenue),

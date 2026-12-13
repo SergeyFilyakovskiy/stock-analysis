@@ -1,7 +1,7 @@
 import { ReactNode, useState } from "react";
 import { Link, useLocation } from "wouter";
 import {
-  BarChart2, TrendingUp, Search, GitCompare, LineChart, LogOut, Menu, X, User,
+  BarChart2, TrendingUp, Search, GitCompare, LineChart, LogOut, Menu, X, User, ShieldCheck,
 } from "lucide-react";
 import { useAuth } from "../lib/auth-context";
 import { cn } from "@/lib/utils";
@@ -24,6 +24,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const initials = [user?.first_name?.[0], user?.last_name?.[0]].filter(Boolean).join("").toUpperCase() || user?.email?.[0]?.toUpperCase() || "?";
+  const nav = user?.role === "admin"
+    ? [...NAV, { href: "/admin", icon: ShieldCheck, label: "Admin" }]
+    : NAV;
 
   return (
     <div className="flex h-screen bg-background overflow-hidden">
@@ -46,7 +49,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
         {/* Nav */}
         <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-          {NAV.map(({ href, icon: Icon, label }) => {
+          {nav.map(({ href, icon: Icon, label }) => {
             const active = location === href;
             return (
               <Link

@@ -33,6 +33,10 @@ export default function ForecastPage() {
   const [historyModel, setHistoryModel] = useState("all");
   const [historyOffset, setHistoryOffset] = useState(0);
   const [jobsOffset, setJobsOffset] = useState(0);
+  const [btModel, setBtModel] = useState("naive");
+  const [btHorizon, setBtHorizon] = useState(10);
+  const [btOrigins, setBtOrigins] = useState(3);
+  const [btRunId, setBtRunId] = useState<string | null>(null);
   const effectiveRole = forecastRole?.role ?? user?.role;
   const isAnalyst = effectiveRole === "analyst" || effectiveRole === "admin";
   const isAdmin = effectiveRole === "admin";
@@ -86,6 +90,21 @@ export default function ForecastPage() {
     queryKey: ["forecast-all-jobs", jobsOffset],
     queryFn: () => forecastApi.listJobs(HISTORY_LIMIT, jobsOffset),
     enabled: isAdmin,
+  });
+
+  const { data: backtest } = useQuery({
+    queryKey: ["forecast-backtest", btRunId],
+    queryFn: () => forecastApi.getBacktest(btRunId!),
+    enabled: !!btRunId,
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return status === "COMPLETED" || status === "FAILED" ? false : 5000;
+    },
+  });
+  const runBacktest = useMutation({
+    mutationFn: () =>
+      forecastApi.createBacktest({ ticker, model_type: btModel, horizon: btHorizon, origins: btOrigins }),
+    onSuccess: (data) => setBtRunId(data.id),
   });
 
   const createJob = useMutation({
@@ -304,6 +323,65 @@ export default function ForecastPage() {
           </div>
         </div>
       </div>
+
+      {isAnalyst && (
+        <div className="bg-card border border-border rounded-lg overflow-hidden">
+          <div className="px-4 py-3 border-b border-border flex flex-wrap items-center gap-3">
+            <div className="mr-auto">
+              <h2 className="text-sm font-medium">Backtesting</h2>
+              <p className="text-xs text-muted-foreground">Out-of-sample check on historical cutoffs for {ticker}</p>
+            </div>
+            <Select value={btModel} onValueChange={setBtModel}>
+              <SelectTrigger className="w-36 h-8"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="naive">Naive</SelectItem>
+                <SelectItem value="arima">ARIMA</SelectItem>
+                <SelectItem value="hgb">Gradient boosting</SelectItem>
+              </SelectContent>
+            </Select>
+            <Input type="number" min={1} max={20} value={btHorizon} className="w-20 h-8"
+              onChange={(e) => setBtHorizon(Number(e.target.value))} title="Horizon, days" />
+            <Input type="number" min={2} max={10} value={btOrigins} className="w-20 h-8"
+              onChange={(e) => setBtOrigins(Number(e.target.value))} title="Origins" />
+            <Button size="sm" onClick={() => runBacktest.mutate()}
+              disabled={runBacktest.isPending || backtest?.status === "RUNNING" || backtest?.status === "PENDING"}>
+              <Play className="w-3 h-3 mr-1" /> Run
+            </Button>
+          </div>
+          {runBacktest.error && <p className="px-4 py-2 text-xs text-destructive">{String(runBacktest.error)}</p>}
+          {backtest && (
+            <div className="px-4 py-3 space-y-2">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Badge variant={backtest.status === "FAILED" ? "destructive" : backtest.status === "COMPLETED" ? "default" : "secondary"}>
+                  {backtest.status}
+                </Badge>
+                <span>{backtest.model_type} · h={backtest.horizon} · origins={backtest.origins}</span>
+                {backtest.period_start && <span>{backtest.period_start} … {backtest.period_end}</span>}
+              </div>
+              {backtest.error && <p className="text-xs text-destructive">{backtest.error}</p>}
+              {backtest.metrics.length > 0 && (
+                <Table>
+                  <TableHeader><TableRow>
+                    <TableHead>Horizon</TableHead><TableHead>MAE</TableHead><TableHead>RMSE</TableHead>
+                    <TableHead>MAPE, %</TableHead><TableHead>Direction acc.</TableHead>
+                  </TableRow></TableHeader>
+                  <TableBody>
+                    {backtest.metrics.map((m) => (
+                      <TableRow key={m.horizon}>
+                        <TableCell>{m.horizon === 0 ? "avg" : m.horizon}</TableCell>
+                        <TableCell>{m.mae.toFixed(3)}</TableCell>
+                        <TableCell>{m.rmse.toFixed(3)}</TableCell>
+                        <TableCell>{m.mape.toFixed(2)}</TableCell>
+                        <TableCell>{m.direction_accuracy.toFixed(3)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {isAdmin && (
         <div className="bg-card border border-border rounded-lg overflow-hidden">

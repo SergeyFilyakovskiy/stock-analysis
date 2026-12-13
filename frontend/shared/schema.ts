@@ -228,3 +228,38 @@ export interface ForecastModelListResponse {
   limit: number;
   offset: number;
 }
+
+export interface BacktestAcceptedResponse {
+  id: string;
+  task_id: string;
+  status: string;
+}
+
+export interface BacktestRunResponse {
+  id: string;
+  ticker: string;
+  model_type: string;
+  horizon: number;
+  origins: number;
+  status: "PENDING" | "RUNNING" | "COMPLETED" | "FAILED";
+  error: string | null;
+  period_start: string | null;
+  period_end: string | null;
+  created_at: string;
+  completed_at: string | null;
+  metrics: ModelMetricResponse[];
+}
+
+export interface UserSummaryResponse {
+  id: string;
+  email: string;
+  role: string;
+  is_active: boolean;
+  is_verified: boolean;
+  full_name: string | null;
+}
+
+export interface ForecastRoleResponse {
+  user_id: string;
+  role: string;
+}

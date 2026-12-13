@@ -1,4 +1,5 @@
 from collections.abc import AsyncGenerator
+from decimal import Decimal
 
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -53,14 +54,19 @@ async def get_compare_handler(
     )
 
 
+def get_market_client() -> MarketServiceClient:
+    return MarketServiceClient()
+
+
 def get_report_builder(session: AsyncSession = Depends(get_db_session)):
     """Возвращает фабрику билдеров (callable) с уже инжектированным session."""
     from app.builders.company_report_builder import CompanyReportBuilder
 
-    def _factory(ticker: str):
+    def _factory(ticker: str, current_price: Decimal = Decimal("0")):
         return CompanyReportBuilder(
             ticker=ticker,
             company_repo=CompanyRepo(session),
             financial_repo=FinancialRepo(session),
+            current_price=current_price,
         )
     return _factory

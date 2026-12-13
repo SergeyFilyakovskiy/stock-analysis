@@ -121,9 +121,14 @@ docker exec -it stock-analysis-timescaledb-1 psql -U postgres -d forecast_db \
 docker compose up -d forecast-service forecast-worker forecast-beat
 ```
 
-Глубина дневной истории должна быть ≥ 250 баров; разовая загрузка за 4 года:
+Глубина дневной истории должна быть ≥ 250 баров. Разовая загрузка за 4 года:
 
 ```bash
+# реальные дневные OHLCV Yahoo Finance (без ключей; нужен MOCK_DATA_PROVIDERS=0)
+python3 yahoo_bootstrap.py | \
+  docker exec -i stock-analysis-timescaledb-1 psql -U postgres -d market_db -v ON_ERROR_STOP=1
+
+# либо через провайдеры проекта (mock или live с квотами)
 docker compose exec -T market-worker celery -A app.workers.celery_app \
   call workers.backfill_daily_bars --kwargs '{"years": 4}'
 ```

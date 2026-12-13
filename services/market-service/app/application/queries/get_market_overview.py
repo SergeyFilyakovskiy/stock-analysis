@@ -35,7 +35,9 @@ class GetMarketOverviewHandler:
         try:
             return await self._facade.get_index_price(index_code)
         except ProviderUnavailableError:
-            return None
+            # Провайдеры недоступны (индексы вне бесплатных планов) —
+            # close последнего сохранённого бара индекса
+            return await self._repo.get_last_price(index_code)
 
     async def handle(self, query: GetMarketOverviewQuery) -> list[MarketIndexDto]:
         indices = await self._repo.get_market_indices()

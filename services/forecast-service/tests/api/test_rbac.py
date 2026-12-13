@@ -24,6 +24,7 @@ MATRIX = [
     ("POST", "/backtests", BACKTEST_PAYLOAD, {"user": 403, "analyst": 202, "admin": 202}),
     ("GET", "/backtests/{run_id}", None, {"user": 403, "analyst": 403, "admin": 200}),
     ("GET", "/roles/me", None, {"user": 200, "analyst": 200, "admin": 200}),
+    ("GET", "/roles", None, {"user": 403, "analyst": 403, "admin": 200}),
     ("PUT", "/roles/{other_user}", {"role": "analyst"}, {"user": 403, "analyst": 403, "admin": 200}),
     ("DELETE", "/roles/{other_user}", None, {"user": 403, "analyst": 403, "admin": 204}),
 ]
