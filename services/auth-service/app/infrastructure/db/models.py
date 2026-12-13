@@ -11,7 +11,7 @@ from app.domain.value_objects import RoleEnum
 
 
 class Base(AsyncAttrs, DeclarativeBase):
-   
+
     """
 
     Базовый класс от которого наследуются все
@@ -22,7 +22,7 @@ class Base(AsyncAttrs, DeclarativeBase):
 
 
 class UserORM(Base):
-    
+
     """
     Модель для всех пользователей системы
     """
@@ -30,11 +30,11 @@ class UserORM(Base):
     __tablename__ = 'users'
 
     id: Mapped[uuid.UUID] =  mapped_column(
-        UUID, 
-        primary_key=True, 
+        UUID,
+        primary_key=True,
         default=uuid.uuid4
     )
-    
+
     email: Mapped[str] = mapped_column(
         String,
         unique= True,
@@ -63,16 +63,16 @@ class UserORM(Base):
     )
 
     created_at : Mapped[datetime] = mapped_column(
-        DateTime,
+        DateTime(timezone=True),
         server_default=func.now()
         )
-    
+
     updated_at : Mapped[datetime] = mapped_column(
-        DateTime, 
-        server_default=func.now(), 
+        DateTime(timezone=True),
+        server_default=func.now(),
         onupdate=func.now()
         )
-    
+
     profile: Mapped['ProfileORM'] = relationship(
         "ProfileORM",
         back_populates="user",
@@ -90,7 +90,7 @@ class UserORM(Base):
         )
 
 class ProfileORM(Base):
-    
+
     """
     Модель для всех профилей пользователей
     """
@@ -98,8 +98,8 @@ class ProfileORM(Base):
     __tablename__ = 'profiles'
 
     id: Mapped[uuid.UUID] =  mapped_column(
-        UUID, 
-        primary_key=True, 
+        UUID,
+        primary_key=True,
         default=uuid.uuid4
     )
 
@@ -136,11 +136,11 @@ class OAuthAccountORM(Base):
     __tablename__ = "oauth_accounts"
 
     id: Mapped[uuid.UUID]= mapped_column(
-        UUID, 
+        UUID,
         primary_key=True,
         default= uuid.uuid4
         )
-    
+
     user_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey('users.id', ondelete='CASCADE'),
         unique=True
@@ -150,39 +150,39 @@ class OAuthAccountORM(Base):
         String,
         nullable=False
         )
-    
+
     provider_user_id: Mapped[str] = mapped_column(
-        String(2048), 
+        String(2048),
         nullable=False,
         )
-    
+
     provider_email: Mapped[str] = mapped_column(
-        String, 
+        String,
         nullable=False
         )
-    
+
     access_token: Mapped[str | None] = mapped_column(
         String(2048),
         nullable=True
         )
-    
+
     refresh_token: Mapped[str | None] = mapped_column(
-        String(2048), 
+        String(2048),
         nullable=True
         )
-    
+
     expires_at: Mapped[datetime | None] = mapped_column(
-        DateTime, 
+        DateTime(timezone=True),
         nullable=True
         )
-    
+
     created_at: Mapped[datetime ]= mapped_column(
-        DateTime, 
+        DateTime(timezone=True),
         server_default=func.now()
         )
 
     user = relationship(
-        'UserORM', 
+        'UserORM',
         back_populates="oauth_accounts",
         uselist=False
         )

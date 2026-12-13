@@ -7,6 +7,8 @@ providers:
     disableDeletion: false
     updateIntervalSeconds: 30
     allowUiUpdates: true
+    folder: "Stock Analysis"
+    folderUid: "stock-analysis"
     options:
-      path: /etc/grafana/provisioning/dashboards
-      foldersFromFilesStructure: true
+      path: /etc/grafana/provisioning/dashboards/definitions
+      foldersFromFilesStructure: false

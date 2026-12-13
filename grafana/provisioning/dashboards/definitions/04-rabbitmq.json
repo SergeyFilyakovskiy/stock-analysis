@@ -1,0 +1,122 @@
+{
+  "annotations": {"list": []},
+  "description": "RabbitMQ: очереди, сообщения, consumers, publish/delivery/ack, соединения, каналы, алармы и ресурсы ноды.",
+  "editable": false, "graphTooltip": 1,
+  "links": [{"asDropdown": true, "includeVars": false, "keepTime": true, "tags": ["stock-analysis"], "title": "Дашборды мониторинга", "type": "dashboards"}],
+  "panels": [
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}, "overrides": []},
+      "gridPos": {"h": 5, "w": 6, "x": 0, "y": 0}, "id": 1, "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}, "textMode": "value_and_name"},
+      "targets": [{"expr": "up{job=\"rabbitmq\"}", "instant": true, "legendFormat": "RabbitMQ", "refId": "A"}], "title": "Broker", "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "gridPos": {"h": 5, "w": 6, "x": 6, "y": 0}, "id": 2, "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "targets": [{"expr": "rabbitmq_queues", "instant": true, "legendFormat": "Queues", "refId": "A"}], "title": "Queues", "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "gridPos": {"h": 5, "w": 6, "x": 12, "y": 0}, "id": 3, "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "targets": [{"expr": "rabbitmq_connections", "instant": true, "legendFormat": "Connections", "refId": "A"}], "title": "Connections", "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "gridPos": {"h": 5, "w": 6, "x": 18, "y": 0}, "id": 4, "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "targets": [{"expr": "rabbitmq_consumers", "instant": true, "legendFormat": "Consumers", "refId": "A"}], "title": "Consumers", "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "short", "min": 0}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 5}, "id": 5,
+      "targets": [{"expr": "sum(rabbitmq_queue_messages_ready)", "legendFormat": "Ready", "refId": "A"}, {"expr": "sum(rabbitmq_queue_messages_unacked)", "legendFormat": "Unacked", "refId": "B"}, {"expr": "sum(rabbitmq_queue_messages)", "legendFormat": "Total", "refId": "C"}], "title": "Messages", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 5}, "id": 6,
+      "targets": [{"expr": "sum(rate(rabbitmq_global_messages_received_total[5m]))", "legendFormat": "Received", "refId": "A"}, {"expr": "sum(rate(rabbitmq_global_messages_delivered_total[5m]))", "legendFormat": "Delivered", "refId": "B"}, {"expr": "sum(rate(rabbitmq_global_messages_acknowledged_total[5m]))", "legendFormat": "Acknowledged", "refId": "C"}], "title": "Message flow /s", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "short", "min": 0}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 13}, "id": 7,
+      "targets": [{"expr": "sum by(vhost, queue) (rabbitmq_queue_messages_ready)", "legendFormat": "{{vhost}}/{{queue}} ready", "refId": "A"}, {"expr": "sum by(vhost, queue) (rabbitmq_queue_messages_unacked)", "legendFormat": "{{vhost}}/{{queue}} unacked", "refId": "B"}], "title": "Messages by queue", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 13}, "id": 8,
+      "targets": [{"expr": "sum by(vhost, queue) (rate(rabbitmq_queue_messages_published_total[5m]))", "legendFormat": "{{vhost}}/{{queue}}", "refId": "A"}], "title": "Published by queue /s", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "short", "min": 0}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 0, "y": 21}, "id": 9,
+      "targets": [{"expr": "rabbitmq_connections", "legendFormat": "Connections", "refId": "A"}, {"expr": "rabbitmq_channels", "legendFormat": "Channels", "refId": "B"}, {"expr": "rabbitmq_consumers", "legendFormat": "Consumers", "refId": "C"}], "title": "Clients", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 8, "y": 21}, "id": 10,
+      "targets": [{"expr": "rate(rabbitmq_connections_opened_total[5m])", "legendFormat": "Connections opened", "refId": "A"}, {"expr": "rate(rabbitmq_connections_closed_total[5m])", "legendFormat": "Connections closed", "refId": "B"}, {"expr": "rate(rabbitmq_channels_opened_total[5m])", "legendFormat": "Channels opened", "refId": "C"}, {"expr": "rate(rabbitmq_channels_closed_total[5m])", "legendFormat": "Channels closed", "refId": "D"}], "title": "Connection churn /s", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "short", "min": 0}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 16, "y": 21}, "id": 11,
+      "targets": [{"expr": "sum by(vhost, queue) (rabbitmq_queue_consumers)", "legendFormat": "{{vhost}}/{{queue}}", "refId": "A"}], "title": "Consumers by queue", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 0, "y": 28}, "id": 12,
+      "targets": [{"expr": "sum(rate(rabbitmq_global_messages_redelivered_total[5m]))", "legendFormat": "Redelivered", "refId": "A"}, {"expr": "sum(rate(rabbitmq_global_messages_unroutable_returned_total[5m]))", "legendFormat": "Unroutable returned", "refId": "B"}, {"expr": "sum(rate(rabbitmq_global_messages_unroutable_dropped_total[5m]))", "legendFormat": "Unroutable dropped", "refId": "C"}], "title": "Delivery problems /s", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "Bps"}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 8, "y": 28}, "id": 13,
+      "targets": [{"expr": "sum(rate(rabbitmq_connection_incoming_bytes_total[5m]))", "legendFormat": "Incoming", "refId": "A"}, {"expr": "sum(rate(rabbitmq_connection_outgoing_bytes_total[5m]))", "legendFormat": "Outgoing", "refId": "B"}], "title": "Client network", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 16, "y": 28}, "id": 14,
+      "targets": [{"expr": "sum by(vhost, queue) (rabbitmq_queue_consumer_utilisation)", "legendFormat": "{{vhost}}/{{queue}}", "refId": "A"}], "title": "Consumer utilisation", "type": "timeseries"
+    },
+    {"gridPos": {"h": 1, "w": 24, "x": 0, "y": 35}, "id": 15, "title": "Node health", "type": "row"},
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}}, "overrides": []},
+      "gridPos": {"h": 5, "w": 8, "x": 0, "y": 36}, "id": 16, "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}, "textMode": "value_and_name"},
+      "targets": [{"expr": "rabbitmq_alarms_memory_used_watermark", "instant": true, "legendFormat": "Memory alarm", "refId": "A"}], "title": "Memory alarm", "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}}, "overrides": []},
+      "gridPos": {"h": 5, "w": 8, "x": 8, "y": 36}, "id": 17, "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}, "textMode": "value_and_name"},
+      "targets": [{"expr": "rabbitmq_alarms_free_disk_space_watermark", "instant": true, "legendFormat": "Disk alarm", "refId": "A"}], "title": "Disk alarm", "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}}, "overrides": []},
+      "gridPos": {"h": 5, "w": 8, "x": 16, "y": 36}, "id": 18, "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}, "textMode": "value_and_name"},
+      "targets": [{"expr": "rabbitmq_alarms_file_descriptor_limit", "instant": true, "legendFormat": "FD alarm", "refId": "A"}], "title": "File descriptor alarm", "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 0, "y": 41}, "id": 19,
+      "targets": [{"expr": "rabbitmq_process_resident_memory_bytes", "legendFormat": "Used", "refId": "A"}, {"expr": "rabbitmq_resident_memory_limit_bytes", "legendFormat": "Limit", "refId": "B"}], "title": "Node memory", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 8, "y": 41}, "id": 20,
+      "targets": [{"expr": "rabbitmq_disk_space_available_bytes", "legendFormat": "Available", "refId": "A"}, {"expr": "rabbitmq_disk_space_available_limit_bytes", "legendFormat": "Watermark", "refId": "B"}], "title": "Disk space", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 16, "y": 41}, "id": 21,
+      "targets": [{"expr": "rabbitmq_process_open_fds", "legendFormat": "Open FDs", "refId": "A"}, {"expr": "rabbitmq_process_max_fds", "legendFormat": "Max FDs", "refId": "B"}, {"expr": "rabbitmq_process_open_tcp_sockets", "legendFormat": "Open sockets", "refId": "C"}, {"expr": "rabbitmq_process_max_tcp_sockets", "legendFormat": "Max sockets", "refId": "D"}], "title": "File descriptors and sockets", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "gridPos": {"h": 7, "w": 12, "x": 0, "y": 48}, "id": 22,
+      "targets": [{"expr": "rabbitmq_erlang_processes_used", "legendFormat": "Processes used", "refId": "A"}, {"expr": "rabbitmq_erlang_processes_limit", "legendFormat": "Process limit", "refId": "B"}, {"expr": "rabbitmq_erlang_scheduler_run_queue", "legendFormat": "Scheduler run queue", "refId": "C"}], "title": "Erlang processes", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []},
+      "gridPos": {"h": 7, "w": 12, "x": 12, "y": 48}, "id": 23,
+      "targets": [{"expr": "rate(rabbitmq_io_read_bytes_total[5m])", "legendFormat": "Read bytes/s", "refId": "A"}, {"expr": "rate(rabbitmq_io_write_bytes_total[5m])", "legendFormat": "Write bytes/s", "refId": "B"}, {"expr": "rate(rabbitmq_io_sync_ops_total[5m])", "legendFormat": "Sync ops/s", "refId": "C"}], "title": "Node I/O", "type": "timeseries"
+    }
+  ],
+  "refresh": "30s", "schemaVersion": 39, "tags": ["stock-analysis", "rabbitmq"],
+  "templating": {"list": []}, "time": {"from": "now-6h", "to": "now"}, "timezone": "browser",
+  "title": "RabbitMQ", "uid": "stock-rabbitmq", "version": 2
+}

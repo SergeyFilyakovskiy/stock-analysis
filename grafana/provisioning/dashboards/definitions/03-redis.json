@@ -1,0 +1,102 @@
+{
+  "annotations": {"list": []},
+  "description": "Redis: clients, память, команды и latency, keyspace, eviction, persistence, Pub/Sub и replication.",
+  "editable": false, "graphTooltip": 1,
+  "links": [{"asDropdown": true, "includeVars": false, "keepTime": true, "tags": ["stock-analysis"], "title": "Дашборды мониторинга", "type": "dashboards"}],
+  "panels": [
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}, "overrides": []},
+      "gridPos": {"h": 5, "w": 6, "x": 0, "y": 0}, "id": 1, "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}, "textMode": "value_and_name"},
+      "targets": [{"expr": "redis_up", "instant": true, "legendFormat": "Redis", "refId": "A"}], "title": "Redis", "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "gridPos": {"h": 5, "w": 6, "x": 6, "y": 0}, "id": 2, "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "targets": [{"expr": "redis_connected_clients", "instant": true, "legendFormat": "Connected", "refId": "A"}], "title": "Clients", "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "gridPos": {"h": 5, "w": 6, "x": 12, "y": 0}, "id": 3, "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "targets": [{"expr": "redis_blocked_clients", "instant": true, "legendFormat": "Blocked", "refId": "A"}], "title": "Blocked clients", "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+      "gridPos": {"h": 5, "w": 6, "x": 18, "y": 0}, "id": 4, "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "targets": [{"expr": "redis_uptime_in_seconds", "instant": true, "legendFormat": "Uptime", "refId": "A"}], "title": "Uptime", "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 0, "y": 5}, "id": 5,
+      "targets": [{"expr": "redis_memory_used_bytes", "legendFormat": "Used", "refId": "A"}, {"expr": "redis_memory_used_rss_bytes", "legendFormat": "RSS", "refId": "B"}, {"expr": "redis_memory_used_peak_bytes", "legendFormat": "Peak", "refId": "C"}, {"expr": "redis_memory_max_bytes", "legendFormat": "Max", "refId": "D"}], "title": "Memory", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 8, "y": 5}, "id": 6,
+      "targets": [{"expr": "redis_mem_fragmentation_ratio", "legendFormat": "Fragmentation", "refId": "A"}, {"expr": "redis_allocator_frag_ratio", "legendFormat": "Allocator", "refId": "B"}], "title": "Memory fragmentation", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "short", "min": 0}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 16, "y": 5}, "id": 7,
+      "targets": [{"expr": "redis_connected_clients", "legendFormat": "Connected", "refId": "A"}, {"expr": "redis_blocked_clients", "legendFormat": "Blocked", "refId": "B"}, {"expr": "redis_max_clients", "legendFormat": "Max", "refId": "C"}, {"expr": "redis_rejected_connections_total", "legendFormat": "Rejected total", "refId": "D"}], "title": "Connections", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 0, "y": 12}, "id": 8,
+      "targets": [{"expr": "rate(redis_commands_processed_total[5m])", "legendFormat": "Commands", "refId": "A"}], "title": "Commands /s", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 8, "y": 12}, "id": 9,
+      "targets": [{"expr": "rate(redis_keyspace_hits_total[5m]) / (rate(redis_keyspace_hits_total[5m]) + rate(redis_keyspace_misses_total[5m]))", "legendFormat": "Hit ratio", "refId": "A"}], "title": "Keyspace hit ratio", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 16, "y": 12}, "id": 10,
+      "targets": [{"expr": "redis_db_keys", "legendFormat": "{{db}} keys", "refId": "A"}, {"expr": "redis_db_keys_expiring", "legendFormat": "{{db}} expiring", "refId": "B"}], "title": "Keys by database", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 19}, "id": 11,
+      "targets": [{"expr": "topk(10, sum by(cmd) (rate(redis_commands_total[5m])))", "legendFormat": "{{cmd}}", "refId": "A"}], "title": "Commands by name /s", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "µs"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 19}, "id": 12,
+      "targets": [{"expr": "topk(10, sum by(cmd) (rate(redis_commands_latencies_usec_sum[5m])) / sum by(cmd) (rate(redis_commands_latencies_usec_count[5m])))", "legendFormat": "{{cmd}}", "refId": "A"}], "title": "Average command latency", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "Bps"}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 0, "y": 27}, "id": 13,
+      "targets": [{"expr": "rate(redis_net_input_bytes_total[5m])", "legendFormat": "Input", "refId": "A"}, {"expr": "rate(redis_net_output_bytes_total[5m])", "legendFormat": "Output", "refId": "B"}], "title": "Network", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 8, "y": 27}, "id": 14,
+      "targets": [{"expr": "rate(redis_expired_keys_total[5m])", "legendFormat": "Expired", "refId": "A"}, {"expr": "rate(redis_evicted_keys_total[5m])", "legendFormat": "Evicted", "refId": "B"}], "title": "Expired and evicted keys /s", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 16, "y": 27}, "id": 15,
+      "targets": [{"expr": "redis_slowlog_length", "legendFormat": "Slowlog entries", "refId": "A"}, {"expr": "redis_last_slow_execution_duration_seconds", "legendFormat": "Last slow execution, s", "refId": "B"}], "title": "Slowlog", "type": "timeseries"
+    },
+    {"gridPos": {"h": 1, "w": 24, "x": 0, "y": 34}, "id": 16, "title": "Persistence, Pub/Sub and replication", "type": "row"},
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 0, "y": 35}, "id": 17,
+      "targets": [{"expr": "time() - redis_rdb_last_save_timestamp_seconds", "legendFormat": "Since last save", "refId": "A"}, {"expr": "redis_rdb_last_bgsave_duration_sec", "legendFormat": "Last save duration", "refId": "B"}], "title": "RDB persistence", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 8, "y": 35}, "id": 18,
+      "targets": [{"expr": "redis_pubsub_channels", "legendFormat": "Channels", "refId": "A"}, {"expr": "redis_pubsub_patterns", "legendFormat": "Patterns", "refId": "B"}, {"expr": "redis_pubsub_clients", "legendFormat": "Clients", "refId": "C"}], "title": "Pub/Sub", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 16, "y": 35}, "id": 19,
+      "targets": [{"expr": "redis_connected_slaves", "legendFormat": "Connected replicas", "refId": "A"}, {"expr": "redis_repl_backlog_is_active", "legendFormat": "Backlog active", "refId": "B"}], "title": "Replication", "type": "timeseries"
+    }
+  ],
+  "refresh": "30s", "schemaVersion": 39, "tags": ["stock-analysis", "redis"],
+  "templating": {"list": []}, "time": {"from": "now-6h", "to": "now"}, "timezone": "browser",
+  "title": "Redis", "uid": "stock-redis", "version": 2
+}

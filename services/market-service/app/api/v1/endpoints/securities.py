@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Query
 from app.api.v1.schemas.securities import SecurityResponse, SecuritiesListResponse
 from app.core.dependencies import ServiceDep
-from app.domain.exceptions import TickerNotFoundError
+from app.domain.exceptions import ProviderUnavailableError, TickerNotFoundError
 
 router = APIRouter(prefix="/securities", tags=["securities"])
 
@@ -37,3 +37,5 @@ async def get_last_price(ticker: str, service: ServiceDep):
         return {"ticker": ticker.upper(), "price": str(price)}
     except TickerNotFoundError:
         raise HTTPException(status_code=404, detail=f"Ticker '{ticker}' not found")
+    except ProviderUnavailableError as e:
+        raise HTTPException(status_code=503, detail=str(e))

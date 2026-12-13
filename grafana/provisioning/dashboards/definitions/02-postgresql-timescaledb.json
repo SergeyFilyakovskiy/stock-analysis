@@ -1,0 +1,118 @@
+{
+  "annotations": {"list": []},
+  "description": "PostgreSQL/TimescaleDB: соединения, БД, транзакции, буферный кэш, locks, активность, checkpoints, WAL archive и replication.",
+  "editable": false, "graphTooltip": 1,
+  "links": [{"asDropdown": true, "includeVars": false, "keepTime": true, "tags": ["stock-analysis"], "title": "Дашборды мониторинга", "type": "dashboards"}],
+  "panels": [
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}, "overrides": []},
+      "gridPos": {"h": 5, "w": 6, "x": 0, "y": 0}, "id": 1, "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}, "textMode": "value_and_name"},
+      "targets": [{"expr": "pg_up", "instant": true, "legendFormat": "PostgreSQL", "refId": "A"}], "title": "Database", "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}}, "overrides": []},
+      "gridPos": {"h": 5, "w": 6, "x": 6, "y": 0}, "id": 2, "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}, "textMode": "value_and_name"},
+      "targets": [{"expr": "pg_exporter_last_scrape_error", "instant": true, "legendFormat": "Exporter error", "refId": "A"}], "title": "Exporter", "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "gridPos": {"h": 5, "w": 6, "x": 12, "y": 0}, "id": 3, "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "targets": [{"expr": "max(pg_settings_max_connections)", "instant": true, "legendFormat": "Max connections", "refId": "A"}], "title": "Configured connections", "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+      "gridPos": {"h": 5, "w": 6, "x": 18, "y": 0}, "id": 4, "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "targets": [{"expr": "max(pg_stat_activity_max_tx_duration)", "instant": true, "legendFormat": "Longest transaction", "refId": "A"}], "title": "Longest transaction", "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "short", "min": 0}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 0, "y": 5}, "id": 5,
+      "targets": [{"expr": "sum by(datname) (pg_stat_database_numbackends{datname!~\"template.*\"})", "legendFormat": "{{datname}}", "refId": "A"}], "title": "Connections by database", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 8, "y": 5}, "id": 6,
+      "targets": [{"expr": "sum(pg_stat_database_numbackends{datname!~\"template.*\"}) / max(pg_settings_max_connections)", "legendFormat": "Used", "refId": "A"}], "title": "Connection limit usage", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "short", "min": 0}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 16, "y": 5}, "id": 7,
+      "targets": [{"expr": "sum by(datname, state) (pg_stat_activity_count{datname!~\"template.*\"})", "legendFormat": "{{datname}} {{state}}", "refId": "A"}], "title": "Sessions by state", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []},
+      "gridPos": {"h": 7, "w": 12, "x": 0, "y": 12}, "id": 8,
+      "targets": [{"expr": "pg_database_size_bytes{datname!~\"template.*\"}", "legendFormat": "{{datname}}", "refId": "A"}], "title": "Database size", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "gridPos": {"h": 7, "w": 12, "x": 12, "y": 12}, "id": 9,
+      "targets": [{"expr": "sum by(datname, mode) (pg_locks_count{datname!~\"template.*\"})", "legendFormat": "{{datname}} {{mode}}", "refId": "A"}], "title": "Locks", "type": "timeseries"
+    },
+    {"gridPos": {"h": 1, "w": 24, "x": 0, "y": 19}, "id": 10, "title": "Transactions and tuples", "type": "row"},
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 20}, "id": 11,
+      "targets": [{"expr": "sum by(datname) (rate(pg_stat_database_xact_commit[5m]))", "legendFormat": "{{datname}} commit", "refId": "A"}, {"expr": "sum by(datname) (rate(pg_stat_database_xact_rollback[5m]))", "legendFormat": "{{datname}} rollback", "refId": "B"}], "title": "Transactions /s", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 20}, "id": 12,
+      "targets": [{"expr": "sum by(datname) (rate(pg_stat_database_tup_inserted[5m]))", "legendFormat": "{{datname}} inserted", "refId": "A"}, {"expr": "sum by(datname) (rate(pg_stat_database_tup_updated[5m]))", "legendFormat": "{{datname}} updated", "refId": "B"}, {"expr": "sum by(datname) (rate(pg_stat_database_tup_deleted[5m]))", "legendFormat": "{{datname}} deleted", "refId": "C"}], "title": "Tuple writes /s", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 20}, "id": 13,
+      "targets": [{"expr": "sum by(datname) (rate(pg_stat_database_tup_fetched[5m]))", "legendFormat": "{{datname}} fetched", "refId": "A"}, {"expr": "sum by(datname) (rate(pg_stat_database_tup_returned[5m]))", "legendFormat": "{{datname}} returned", "refId": "B"}], "title": "Tuple reads /s", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 0, "y": 28}, "id": 14,
+      "targets": [{"expr": "sum by(datname) (rate(pg_stat_database_blks_hit[5m])) / (sum by(datname) (rate(pg_stat_database_blks_hit[5m])) + sum by(datname) (rate(pg_stat_database_blks_read[5m])))", "legendFormat": "{{datname}}", "refId": "A"}], "title": "Buffer cache hit ratio", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 8, "y": 28}, "id": 15,
+      "targets": [{"expr": "sum by(datname) (rate(pg_stat_database_deadlocks[5m]))", "legendFormat": "{{datname}} deadlocks", "refId": "A"}, {"expr": "sum by(datname) (rate(pg_stat_database_conflicts[5m]))", "legendFormat": "{{datname}} conflicts", "refId": "B"}], "title": "Deadlocks and conflicts /s", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 16, "y": 28}, "id": 16,
+      "targets": [{"expr": "sum by(datname) (rate(pg_stat_database_temp_bytes[5m]))", "legendFormat": "{{datname}}", "refId": "A"}], "title": "Temporary bytes written /s", "type": "timeseries"
+    },
+    {"gridPos": {"h": 1, "w": 24, "x": 0, "y": 35}, "id": 17, "title": "Background writer, archive and replication", "type": "row"},
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 0, "y": 36}, "id": 18,
+      "targets": [{"expr": "rate(pg_stat_bgwriter_checkpoints_timed_total[5m])", "legendFormat": "Scheduled", "refId": "A"}, {"expr": "rate(pg_stat_bgwriter_checkpoints_req_total[5m])", "legendFormat": "Requested", "refId": "B"}], "title": "Checkpoints /s", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 8, "y": 36}, "id": 19,
+      "targets": [{"expr": "rate(pg_stat_bgwriter_checkpoint_write_time_total[5m])", "legendFormat": "Write", "refId": "A"}, {"expr": "rate(pg_stat_bgwriter_checkpoint_sync_time_total[5m])", "legendFormat": "Sync", "refId": "B"}], "title": "Checkpoint time /s", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 16, "y": 36}, "id": 20,
+      "targets": [{"expr": "rate(pg_stat_bgwriter_buffers_checkpoint_total[5m])", "legendFormat": "Checkpoint", "refId": "A"}, {"expr": "rate(pg_stat_bgwriter_buffers_clean_total[5m])", "legendFormat": "Background writer", "refId": "B"}, {"expr": "rate(pg_stat_bgwriter_buffers_backend_total[5m])", "legendFormat": "Backend", "refId": "C"}, {"expr": "rate(pg_stat_bgwriter_buffers_alloc_total[5m])", "legendFormat": "Allocated", "refId": "D"}], "title": "Buffers /s", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 0, "y": 43}, "id": 21,
+      "targets": [{"expr": "rate(pg_stat_archiver_archived_count[5m])", "legendFormat": "Archived", "refId": "A"}, {"expr": "rate(pg_stat_archiver_failed_count[5m])", "legendFormat": "Failed", "refId": "B"}], "title": "WAL archive /s", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 8, "y": 43}, "id": 22,
+      "targets": [{"expr": "pg_replication_lag_seconds", "legendFormat": "Replication lag", "refId": "A"}, {"expr": "pg_replication_last_replay_seconds", "legendFormat": "Last replay", "refId": "B"}], "title": "Replication", "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "PBFA97CFB590B2093"}, "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []},
+      "gridPos": {"h": 7, "w": 8, "x": 16, "y": 43}, "id": 23,
+      "targets": [{"expr": "max(pg_settings_shared_buffers_bytes)", "instant": true, "legendFormat": "Shared buffers", "refId": "A"}, {"expr": "max(pg_settings_work_mem_bytes)", "instant": true, "legendFormat": "Work mem", "refId": "B"}, {"expr": "max(pg_settings_effective_cache_size_bytes)", "instant": true, "legendFormat": "Effective cache", "refId": "C"}], "title": "Memory configuration", "type": "timeseries"
+    }
+  ],
+  "refresh": "30s", "schemaVersion": 39, "tags": ["stock-analysis", "postgresql", "timescaledb"],
+  "templating": {"list": []}, "time": {"from": "now-6h", "to": "now"}, "timezone": "browser",
+  "title": "PostgreSQL / TimescaleDB", "uid": "stock-postgresql", "version": 2
+}

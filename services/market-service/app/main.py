@@ -18,20 +18,17 @@ async def lifespan(app: FastAPI):
     redis = await get_redis()
     cache = PriceCache(redis)
 
-    from app.infrastructure.external.alpha_vantage import AlphaVantageProvider
-    from app.infrastructure.external.polygon import PolygonProvider
-    from app.infrastructure.external.facade import MarketDataFacade
+    from app.infrastructure.external.facade import MarketDataFacade, build_providers
     from app.application.queries.get_ohlcv import GetOHLCVHandler
     from app.application.queries.get_last_price import GetLastPriceHandler
 
-    primary  = AlphaVantageProvider(api_key=settings.ALPHA_VANTAGE_KEY.get_secret_value())
-    fallback = PolygonProvider(api_key=settings.POLYGON_KEY.get_secret_value())
+    primary, fallback = build_providers()
     facade   = MarketDataFacade(cache=cache, primary=primary, fallback=fallback)
 
     repo = MarketRepository(session_factory=async_session_factory)  # ← per-call sessions
 
     servicer = MarketServicer(
-        get_ohlcv_handler=GetOHLCVHandler(repo=repo),
+        get_ohlcv_handler=GetOHLCVHandler(repo=repo, facade=facade),
         get_last_price_handler=GetLastPriceHandler(
             repo=repo,
             cache=cache,
@@ -50,7 +47,6 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    root_path="/market-service",
     version="1.0.0",
     title="Market Data Service",
     lifespan=lifespan,

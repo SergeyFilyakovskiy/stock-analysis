@@ -24,7 +24,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x0cmarket.proto\x12\x06market\"@\n\x0cOHLCVRequest\x12\x0e\n\x06symbol\x18\x01 \x01(\t\x12\x11\n\ttimeframe\x18\x02 \x01(\t\x12\r\n\x05limit\x18\x03 \x01(\x05\"h\n\x0bOHLCVCandle\x12\x11\n\ttimestamp\x18\x01 \x01(\t\x12\x0c\n\x04open\x18\x02 \x01(\x01\x12\x0c\n\x04high\x18\x03 \x01(\x01\x12\x0b\n\x03low\x18\x04 \x01(\x01\x12\r\n\x05\x63lose\x18\x05 \x01(\x01\x12\x0e\n\x06volume\x18\x06 \x01(\x03\"E\n\rOHLCVResponse\x12\x0e\n\x06symbol\x18\x01 \x01(\t\x12$\n\x07\x63\x61ndles\x18\x02 \x03(\x0b\x32\x13.market.OHLCVCandle\"\"\n\x10LastPriceRequest\x12\x0e\n\x06symbol\x18\x01 \x01(\t\"E\n\x11LastPriceResponse\x12\x0e\n\x06symbol\x18\x01 \x01(\t\x12\r\n\x05price\x18\x02 \x01(\x01\x12\x11\n\ttimestamp\x18\x03 \x01(\t2\x8d\x01\n\rMarketService\x12\x37\n\x08GetOHLCV\x12\x14.market.OHLCVRequest\x1a\x15.market.OHLCVResponse\x12\x43\n\x0cGetLastPrice\x12\x18.market.LastPriceRequest\x1a\x19.market.LastPriceResponseb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x0cmarket.proto\x12\x06market\"P\n\x0cOHLCVRequest\x12\x0e\n\x06ticker\x18\x01 \x01(\t\x12\x0f\n\x07\x66rom_dt\x18\x02 \x01(\t\x12\r\n\x05to_dt\x18\x03 \x01(\t\x12\x10\n\x08interval\x18\x04 \x01(\t\"p\n\x08PriceBar\x12\x0c\n\x04time\x18\x01 \x01(\t\x12\x0e\n\x06ticker\x18\x02 \x01(\t\x12\x0c\n\x04open\x18\x03 \x01(\t\x12\x0c\n\x04high\x18\x04 \x01(\t\x12\x0b\n\x03low\x18\x05 \x01(\t\x12\r\n\x05\x63lose\x18\x06 \x01(\t\x12\x0e\n\x06volume\x18\x07 \x01(\x03\"Q\n\rOHLCVResponse\x12\x0e\n\x06ticker\x18\x01 \x01(\t\x12\x10\n\x08interval\x18\x02 \x01(\t\x12\x1e\n\x04\x62\x61rs\x18\x03 \x03(\x0b\x32\x10.market.PriceBar\"\"\n\x10LastPriceRequest\x12\x0e\n\x06ticker\x18\x01 \x01(\t\"2\n\x11LastPriceResponse\x12\x0e\n\x06ticker\x18\x01 \x01(\t\x12\r\n\x05price\x18\x02 \x01(\t2\x8d\x01\n\rMarketService\x12\x37\n\x08GetOHLCV\x12\x14.market.OHLCVRequest\x1a\x15.market.OHLCVResponse\x12\x43\n\x0cGetLastPrice\x12\x18.market.LastPriceRequest\x1a\x19.market.LastPriceResponseb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -32,15 +32,15 @@ _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'market_pb2', _globals)
 if not _descriptor._USE_C_DESCRIPTORS:
   DESCRIPTOR._loaded_options = None
   _globals['_OHLCVREQUEST']._serialized_start=24
-  _globals['_OHLCVREQUEST']._serialized_end=88
-  _globals['_OHLCVCANDLE']._serialized_start=90
-  _globals['_OHLCVCANDLE']._serialized_end=194
-  _globals['_OHLCVRESPONSE']._serialized_start=196
-  _globals['_OHLCVRESPONSE']._serialized_end=265
-  _globals['_LASTPRICEREQUEST']._serialized_start=267
-  _globals['_LASTPRICEREQUEST']._serialized_end=301
-  _globals['_LASTPRICERESPONSE']._serialized_start=303
-  _globals['_LASTPRICERESPONSE']._serialized_end=372
-  _globals['_MARKETSERVICE']._serialized_start=375
-  _globals['_MARKETSERVICE']._serialized_end=516
+  _globals['_OHLCVREQUEST']._serialized_end=104
+  _globals['_PRICEBAR']._serialized_start=106
+  _globals['_PRICEBAR']._serialized_end=218
+  _globals['_OHLCVRESPONSE']._serialized_start=220
+  _globals['_OHLCVRESPONSE']._serialized_end=301
+  _globals['_LASTPRICEREQUEST']._serialized_start=303
+  _globals['_LASTPRICEREQUEST']._serialized_end=337
+  _globals['_LASTPRICERESPONSE']._serialized_start=339
+  _globals['_LASTPRICERESPONSE']._serialized_end=389
+  _globals['_MARKETSERVICE']._serialized_start=392
+  _globals['_MARKETSERVICE']._serialized_end=533
 # @@protoc_insertion_point(module_scope)

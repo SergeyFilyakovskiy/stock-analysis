@@ -10,7 +10,6 @@ ENV_FILE = Path(__file__).parent.parent.parent.parent.parent / ".env"
 
 
 class Config(BaseSettings):
-
     model_config = SettingsConfigDict(
         env_file=ENV_FILE if ENV_FILE.exists() else None,
         case_sensitive=True,
@@ -92,7 +91,7 @@ class Config(BaseSettings):
         )
 
     @property
-    def db_sync_url(self) -> str:
+    def db_migrations_url(self) -> str:
         return (
             f"postgresql+psycopg2://{self.POSTGRES_USER}:"
             f"{self.POSTGRES_PASSWORD.get_secret_value()}"
@@ -126,4 +125,4 @@ class Config(BaseSettings):
         )
 
 
-settings = Config()
+settings = Config()  # type: ignore

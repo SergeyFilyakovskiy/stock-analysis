@@ -55,6 +55,11 @@ scrape_configs:
       - targets: ["notification-service:8000"]
     metrics_path: /metrics
 
+  - job_name: "forecast-service"
+    static_configs:
+      - targets: ["forecast-service:8000"]
+    metrics_path: /metrics
+
   # ── БАЗЫ ДАННЫХ И ИНФРА ──────────────────────────────────
   - job_name: "postgres"
     static_configs:

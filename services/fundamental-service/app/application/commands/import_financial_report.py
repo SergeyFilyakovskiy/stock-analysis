@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 from dataclasses import dataclass
+from datetime import date, timedelta
 
-from app.domain.entities import Company
+from app.domain.entities import Company, FinancialReport
 from app.domain.interfaces.i_company_repo import ICompanyRepo
 from app.domain.interfaces.i_financial_repo import IFinancialRepo
 from app.infrastructure.cache.valuation_cache import ValuationCache
@@ -11,6 +13,22 @@ from app.infrastructure.external.facade import FinancialDataFacade
 from app.infrastructure.messaging.publisher import ReportPublisher
 
 logger = logging.getLogger(__name__)
+
+# Отчёт считается свежим, если его фискальный период закончился недавно —
+# тогда внешние API не дергаем и не тратим дневную квоту.
+# Проверяются оба типа отдельно: квартальный отчёт может быть свежим,
+# когда годового ещё нет вовсе (а он нужен для метрик)
+_FRESHNESS_DAYS_ANNUAL = 400
+_FRESHNESS_DAYS_QUARTERLY = 100
+
+
+def _period_end(report: FinancialReport) -> date:
+    if report.period_type == "annual" or not report.fiscal_quarter:
+        return date(report.fiscal_year, 12, 31)
+    month = report.fiscal_quarter * 3
+    if month >= 12:
+        return date(report.fiscal_year, 12, 31)
+    return date(report.fiscal_year, month + 1, 1) - timedelta(days=1)
 
 
 @dataclass
@@ -46,6 +64,26 @@ class ImportFinancialReportHandler:
         ticker = command.ticker.upper()
         logger.info("Importing financials for %s", ticker)
 
+        # Без force_refresh пропускаем тикеры со свежими отчётами,
+        # чтобы не расходовать дневную квоту Alpha Vantage (25 запросов/день)
+        if not command.force_refresh:
+            today = date.today()
+            annual = await self._financial_repo.get_reports(
+                ticker, limit=1, period_type="annual"
+            )
+            quarterly = await self._financial_repo.get_reports(
+                ticker, limit=1, period_type="quarterly"
+            )
+            annual_fresh = annual and _period_end(annual[0]) >= (
+                today - timedelta(days=_FRESHNESS_DAYS_ANNUAL)
+            )
+            quarterly_fresh = quarterly and _period_end(quarterly[0]) >= (
+                today - timedelta(days=_FRESHNESS_DAYS_QUARTERLY)
+            )
+            if annual_fresh and quarterly_fresh:
+                logger.info("Skipping %s: reports are fresh", ticker)
+                return 0
+
         # Получаем данные компании (если нет — создаём)
         if not await self._company_repo.exists(ticker):
             details = await self._facade.get_company_details(ticker)
@@ -62,7 +100,6 @@ class ImportFinancialReportHandler:
             logger.info("Created company record for %s", ticker)
 
         # Импорт годовых и квартальных отчётов параллельно
-        import asyncio
         annual_task = self._facade.get_financials(ticker, limit=5, period_type="annual")
         quarterly_task = self._facade.get_financials(ticker, limit=12, period_type="quarterly")
         annual_reports, quarterly_reports = await asyncio.gather(

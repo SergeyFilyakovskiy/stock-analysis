@@ -120,7 +120,7 @@ class TechnicalSignalModel(Base):
     signal_type: Mapped[str] = mapped_column(String(20), nullable=False)
     value: Mapped[Decimal] = mapped_column(Numeric(10, 4), nullable=False)
     signal: Mapped[str] = mapped_column(String(10), nullable=False)  # buy|sell|neutral
-    timestamp: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    timestamp: Mapped[date] = mapped_column(Date, primary_key=True, index=True)
     timeframe: Mapped[str] = mapped_column(String(5), default="1D", nullable=False)
     extra_data: Mapped[dict] = mapped_column("metadata", JSONB, default=dict, nullable=False)
 

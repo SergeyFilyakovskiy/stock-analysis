@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -8,6 +9,8 @@ from app.domain.interfaces.i_financial_repo import IFinancialRepo
 from app.grpc_client.market_client import MarketServiceClient
 from app.valuation.dcf import DCFModel
 from app.valuation.pe_relative import PERelativeModel
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -46,5 +49,12 @@ class CompareCompaniesHandler:
                 builder = builder.with_valuation(DCFModel()).with_valuation(PERelativeModel())
             tasks.append(builder.build())
 
-        results = await asyncio.gather(*tasks, return_exceptions=True)
-        return [r for r in results if not isinstance(r, Exception)]
+        # Последовательно: все builders делят один AsyncSession,
+        # конкурентные запросы на нём запрещены
+        results = []
+        for task in tasks:
+            try:
+                results.append(await task)
+            except Exception:
+                logger.warning("Compare failed for a ticker", exc_info=True)
+        return results

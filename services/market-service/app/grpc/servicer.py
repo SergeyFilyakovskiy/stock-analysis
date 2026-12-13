@@ -38,7 +38,7 @@ class MarketServicer(market_pb2_grpc.MarketServiceServicer):
                     high=str(bar.high) if bar.high else "",
                     low=str(bar.low)   if bar.low  else "",
                     close=str(bar.close),
-                    volume=bar.volume or 0,
+                    volume=int(bar.volume or 0),
                 )
                 for bar in result.bars
             ]

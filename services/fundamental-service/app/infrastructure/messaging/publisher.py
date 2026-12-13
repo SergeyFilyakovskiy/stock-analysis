@@ -1,6 +1,7 @@
 import json
 import logging
-from datetime import date
+import uuid
+from datetime import date, datetime, timezone
 from decimal import Decimal
 
 import aio_pika
@@ -50,10 +51,12 @@ class ReportPublisher:
 
         payload = {
             "event": "report.published",
+            "event_id": uuid.uuid4().hex,
             "ticker": ticker,
             "period": period,
             "fiscal_year": fiscal_year,
             "source": source,
+            "generated_at": datetime.now(timezone.utc).isoformat(),
         }
         exchange = await self._channel.get_exchange(settings.RABBITMQ_EXCHANGE) # type: ignore
         await exchange.publish(
@@ -61,6 +64,7 @@ class ReportPublisher:
                 body=json.dumps(payload).encode(),
                 content_type="application/json",
                 delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
+                message_id=payload["event_id"],
             ),
             routing_key=settings.RABBITMQ_REPORT_QUEUE,
         )

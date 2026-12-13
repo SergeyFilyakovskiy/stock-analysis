@@ -42,6 +42,8 @@ class UserRepository(IUserRepo):
                 if user.hashed_password else None
             )
 
+        await self.session.flush()
+
     async def get_by_id(self, user_id: UUID) -> User | None:
         orm = await self.session.scalar(
             select(UserORM)

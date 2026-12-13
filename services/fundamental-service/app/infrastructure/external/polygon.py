@@ -28,12 +28,12 @@ class PolygonProvider(BaseFinancialProvider):
         period_type: str = "annual",
     ) -> list[FinancialReport]:
         timeframe = "annual" if period_type == "annual" else "quarterly"
-        url = f"{settings.POLYGON_BASE_URL}/vX/reference/financials"
+        url = f"{settings.MASSIVE_BASE_URL}/vX/reference/financials"
         params = {
             "ticker": ticker,
             "timeframe": timeframe,
             "limit": limit,
-            "apiKey": settings.POLYGON_KEY,
+            "apiKey": settings.MASSIVE_KEY.get_secret_value(),
         }
         async with httpx.AsyncClient(timeout=10.0) as client:
             resp = await client.get(url, params=params)
@@ -48,8 +48,8 @@ class PolygonProvider(BaseFinancialProvider):
         return [self._parse_report(ticker, r, period_type) for r in results]
 
     async def get_company_details(self, ticker: str) -> dict:
-        url = f"{settings.POLYGON_BASE_URL}/v3/reference/tickers/{ticker}"
-        params = {"apiKey": settings.POLYGON_KEY.get_secret_value()}
+        url = f"{settings.MASSIVE_BASE_URL}/v3/reference/tickers/{ticker}"
+        params = {"apiKey": settings.MASSIVE_KEY.get_secret_value()}
         async with httpx.AsyncClient(timeout=10.0) as client:
             resp = await client.get(url, params=params)
             if resp.status_code != 200:

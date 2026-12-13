@@ -1,7 +1,10 @@
 import { QueryClient } from "@tanstack/react-query";
 
-// API base — replaced by deploy_website with proxy path
-const API_BASE = (window as any).__PORT_5000__ ?? "";
+const defaultApiBase = window.location.hostname.startsWith("app.")
+  ? `${window.location.protocol}//api.${window.location.hostname.slice(4)}`
+  : "https://api.localhost";
+
+const API_BASE = (window as any).__PORT_5000__ ?? defaultApiBase;
 
 export { API_BASE };
 
@@ -56,7 +59,8 @@ export async function apiRequest<T = unknown>(
     headers["Authorization"] = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${API_BASE}${path}`, {
+  const url = `${API_BASE}${path}`;
+  const res = await fetch(url, {
     method,
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -69,6 +73,12 @@ export async function apiRequest<T = unknown>(
   }
 
   if (res.status === 204) return undefined as T;
+
+  const contentType = res.headers.get("Content-Type") ?? "";
+  if (!contentType.includes("application/json")) {
+    throw new Error(`API returned ${contentType || "unknown content"} instead of JSON: ${url}`);
+  }
+
   return res.json() as Promise<T>;
 }
 

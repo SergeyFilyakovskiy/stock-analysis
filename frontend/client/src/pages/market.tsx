@@ -5,6 +5,7 @@ import { marketApi } from "../lib/api";
 import TickerSearch from "../components/ticker-search";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import type { MarketIndexResponse } from "@shared/schema";
 
 const WATCHLIST = ["AAPL", "MSFT", "GOOGL", "TSLA", "NVDA", "AMZN"];
 
@@ -43,13 +44,22 @@ function PriceTile({ ticker }: { ticker: string }) {
   );
 }
 
-function IndexCard({ code }: { code: string }) {
+function IndexCard({ index }: { index: MarketIndexResponse }) {
+  const value = index.price === null ? null : Number(index.price);
+  const hasPrice = value !== null && Number.isFinite(value);
+
   return (
     <div className="bg-card border border-border rounded-lg px-4 py-3 space-y-1">
-      <p className="text-xs text-muted-foreground">{code}</p>
+      <p className="text-xs text-muted-foreground">{index.index_code}</p>
       <div className="flex items-end gap-2">
-        <span className="text-sm font-semibold font-mono text-foreground tabular">—</span>
-        <span className="text-xs text-muted-foreground pb-px">live data when connected</span>
+        <span className="text-sm font-semibold font-mono text-foreground tabular">
+          {hasPrice
+            ? value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+            : "—"}
+        </span>
+        <span className="text-xs text-muted-foreground pb-px truncate">
+          {hasPrice ? index.name : "Price unavailable"}
+        </span>
       </div>
     </div>
   );
@@ -62,6 +72,7 @@ export default function MarketPage() {
     queryKey: ["/api/v1/market/indices"],
     queryFn: marketApi.getIndices,
     staleTime: 60_000,
+    refetchInterval: 60_000,
   });
 
   return (
@@ -89,13 +100,21 @@ export default function MarketPage() {
         ) : indices && indices.length > 0 ? (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {indices.map((idx) => (
-              <IndexCard key={idx.index_code} code={idx.index_code} />
+              <IndexCard key={idx.index_code} index={idx} />
             ))}
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {["S&P 500", "NASDAQ", "DOW", "VIX"].map((label) => (
-              <IndexCard key={label} code={label} />
+            {[
+              { index_code: "SPX", name: "S&P 500" },
+              { index_code: "NDX", name: "NASDAQ 100" },
+              { index_code: "DJI", name: "Dow Jones" },
+              { index_code: "VIX", name: "VIX" },
+            ].map((index) => (
+              <IndexCard
+                key={index.index_code}
+                index={{ ...index, description: null, is_active: true, price: null }}
+              />
             ))}
           </div>
         )}

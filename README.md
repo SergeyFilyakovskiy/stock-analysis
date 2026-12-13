@@ -38,6 +38,7 @@
 | `fundamental-service` | 8000 | Финансовые отчёты, оценка (DCF, EV/EBITDA, P/E), скринер |
 | `technical-service` | 8000 | Индикаторы (SMA, EMA, RSI, MACD, Bollinger), паттерны |
 | `portfolio-service` | 8000 | Портфели, транзакции, вотчлисты, ценовые алерты |
+| `forecast-service` | 8000 | Наивный прогноз, ARIMA, градиентный бустинг, backtesting |
 | `notification-service` | 8000 | WebSocket-броадкаст обновлений цен и событий |
 
 ### Инфраструктура
@@ -97,6 +98,8 @@ htpasswd -nB admin
 ```bash
 # /etc/hosts
 127.0.0.1  api.localhost app.localhost grafana.localhost prometheus.localhost rabbitmq.localhost
+127.0.0.1  docs-auth.localhost docs-market.localhost docs-fundamental.localhost
+127.0.0.1  docs-technical.localhost docs-portfolio.localhost docs-notification.localhost
 ```
 
 ### 6. Запустить
@@ -105,7 +108,7 @@ htpasswd -nB admin
 docker compose up -d
 ```
 
-Миграции БД запускаются автоматически через `market-migrate` (и аналогичные контейнеры, если добавить для других сервисов).
+Миграции БД запускаются автоматически через `entrypoint.sh` при старте auth-service, market-service, fundamental-service и portfolio-service. Для market worker и beat повторное применение миграций отключено.
 
 ---
 
@@ -230,6 +233,12 @@ Authorization: Bearer <access_token>
 | Prometheus | http://prometheus.localhost (basic-auth) |
 | Grafana | http://grafana.localhost (admin / `GRAFANA_ADMIN_PASSWORD`) |
 | RabbitMQ Management | http://rabbitmq.localhost |
+
+Список публичных URL, состояние контейнеров, API-префиксы и адреса Swagger можно вывести командой:
+
+```bash
+python3 show_urls.py
+```
 
 ---
 

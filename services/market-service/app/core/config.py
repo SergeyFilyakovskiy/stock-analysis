@@ -32,8 +32,10 @@ class Config(BaseSettings):
     jwt_secret: SecretStr = Field(validation_alias='JWT_SECRET')
     jwt_algorithm: str = Field(validation_alias='JWT_ALGORITHM')
 
-    POLYGON_KEY: SecretStr = Field(validation_alias='POLYGON_KEY')
+    MASSIVE_KEY: SecretStr = Field(validation_alias='MASSIVE_KEY')
     ALPHA_VANTAGE_KEY: SecretStr = Field(validation_alias='ALPHA_VANTAGE_KEY')
+
+    MOCK_DATA_PROVIDERS: bool = Field(default=False, validation_alias='MOCK_DATA_PROVIDERS')
 
     PRICE_FETCH_INTERVAL_SECONDS: int = Field(validation_alias='PRICE_FETCH_INTERVAL_SECONDS')
 

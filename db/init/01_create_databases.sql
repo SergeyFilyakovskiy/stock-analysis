@@ -2,6 +2,7 @@ CREATE DATABASE auth_db;
 CREATE DATABASE market_db;
 CREATE DATABASE analysis_db;
 CREATE DATABASE portfolio_db;
+CREATE DATABASE forecast_db;
 
 \c auth_db
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";

@@ -29,7 +29,7 @@ class Config(BaseSettings):
     rabbitmq_host: str = Field(validation_alias='RABBITMQ_HOST')
     rabbitmq_port: int = Field(validation_alias='RABBITMQ_PORT')
 
-    POLYGON_KEY: SecretStr = Field(validation_alias='POLYGON_KEY')
+    MASSIVE_KEY: SecretStr = Field(validation_alias='MASSIVE_KEY')
     ALPHA_VANTAGE_KEY: SecretStr = Field(validation_alias='ALPHA_VANTAGE_KEY')
 
     PRICE_FETCH_INTERVAL_SECONDS: int = Field(validation_alias='PRICE_FETCH_INTERVAL_SECONDS')
