@@ -118,6 +118,7 @@ services:
     env_file: .env
     environment:
       SKIP_MIGRATIONS: "1"
+      PYTHONUNBUFFERED: "1"
     restart: unless-stopped
     depends_on:
       rabbitmq: { condition: service_healthy }
@@ -135,6 +136,7 @@ services:
     env_file: .env
     environment:
       SKIP_MIGRATIONS: "1"
+      PYTHONUNBUFFERED: "1"
     restart: unless-stopped
     depends_on:
       market-worker:
@@ -203,6 +205,7 @@ services:
     env_file: .env
     environment:
       SKIP_MIGRATIONS: "1"
+      PYTHONUNBUFFERED: "1"
     restart: unless-stopped
     depends_on:
       timescaledb: { condition: service_healthy }
@@ -220,6 +223,7 @@ services:
     env_file: .env
     environment:
       SKIP_MIGRATIONS: "1"
+      PYTHONUNBUFFERED: "1"
     restart: unless-stopped
     depends_on:
       fundamental-worker:
@@ -283,6 +287,7 @@ services:
     env_file: .env
     environment:
       SKIP_MIGRATIONS: "1"
+      PYTHONUNBUFFERED: "1"
     restart: unless-stopped
     volumes:
       - forecast_models:/data/models
@@ -301,6 +306,7 @@ services:
     env_file: .env
     environment:
       SKIP_MIGRATIONS: "1"
+      PYTHONUNBUFFERED: "1"
     restart: unless-stopped
     depends_on:
       forecast-worker: { condition: service_started }

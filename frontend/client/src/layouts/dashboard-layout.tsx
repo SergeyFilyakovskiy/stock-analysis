@@ -4,6 +4,7 @@ import {
   BarChart2, TrendingUp, Search, GitCompare, LineChart, LogOut, Menu, X, User, ShieldCheck,
 } from "lucide-react";
 import { useAuth } from "../lib/auth-context";
+import { useNotifications } from "../lib/use-notifications";
 import ModeToggle from "../components/mode-toggle";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   const { user, logout } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  useNotifications();
 
   const initials = [user?.first_name?.[0], user?.last_name?.[0]].filter(Boolean).join("").toUpperCase() || user?.email?.[0]?.toUpperCase() || "?";
   const nav = user?.role === "admin"

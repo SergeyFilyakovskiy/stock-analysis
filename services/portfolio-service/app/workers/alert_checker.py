@@ -50,7 +50,7 @@ async def check_alerts(event: PriceUpdatedEvent) -> None:
                         id=uuid4(),
                         event_type="AlertTriggered",
                         payload=json.dumps(domain_event.__dict__, default=str),
-                        routing_key="portfolio.alert.triggered",
+                        routing_key="alert.triggered",
                     )
                 )
                 await alert_repo.deactivate(alert.id)

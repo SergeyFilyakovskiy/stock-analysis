@@ -15,7 +15,7 @@ from app.infrastructure.db.repositories.alert_repo import AlertRepo
 
 _ROUTING_KEY_MAP: dict[type[DomainEvent], str] = {
     TransactionAdded: "portfolio.transaction.added",
-    AlertTriggered:   "portfolio.alert.triggered",
+    AlertTriggered:   "alert.triggered",
     PortfolioCreated: "portfolio.created",
 }
 
