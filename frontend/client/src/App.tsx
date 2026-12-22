@@ -17,7 +17,7 @@ import AdminPage from "./pages/admin";
 import NotFound from "./pages/not-found";
 
 export default function App() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
 
   return (
     <Router hook={useHashLocation}>
@@ -28,7 +28,11 @@ export default function App() {
         <Route path="/oauth/callback" component={OAuthCallbackPage} />
 
         {/* Protected routes */}
-        {isAuthenticated ? (
+        {isLoading ? (
+          <div className="flex h-screen items-center justify-center text-sm text-muted-foreground">
+            Restoring session…
+          </div>
+        ) : isAuthenticated ? (
           <Route>
             <DashboardLayout>
               <Switch>

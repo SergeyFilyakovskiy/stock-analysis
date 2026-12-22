@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
 import { authApi } from "./api";
-import { setTokens, clearTokens, getAccessToken } from "./queryClient";
+import { setTokens, clearTokens, getAccessToken, getRefreshToken } from "./queryClient";
 import type { ProfileResponse } from "@shared/schema";
 
 interface AuthState {
@@ -21,7 +21,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<ProfileResponse | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   const fetchProfile = useCallback(async () => {
     try {
@@ -32,6 +32,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clearTokens();
     }
   }, []);
+
+  // Restore session after page reload: refresh token survives in sessionStorage
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      if (getAccessToken()) {
+        await fetchProfile();
+      } else if (getRefreshToken()) {
+        try {
+          const tokens = await authApi.refresh();
+          setTokens(tokens.access_token, tokens.refresh_token);
+          await fetchProfile();
+        } catch {
+          clearTokens();
+          setUser(null);
+        }
+      }
+      if (!cancelled) setIsLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchProfile]);
 
   const login = useCallback(async (email: string, password: string) => {
     const tokens = await authApi.login(email, password);

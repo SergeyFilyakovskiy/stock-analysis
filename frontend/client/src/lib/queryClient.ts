@@ -18,16 +18,29 @@ export const queryClient = new QueryClient({
 });
 
 // ---------- auth token helpers ----------
-const TOKEN_KEY = "__sa_access_token__";
 const REFRESH_KEY = "__sa_refresh_token__";
 
-// We use module-level variables (not localStorage — blocked in sandboxed iframes)
+// Access token lives in memory only; refresh token persists in sessionStorage
+// so a page reload (Ctrl+R) restores the session within the same tab.
+function readStoredRefresh(): string | null {
+  try {
+    return sessionStorage.getItem(REFRESH_KEY);
+  } catch {
+    return null;
+  }
+}
+
 let _accessToken: string | null = null;
-let _refreshToken: string | null = null;
+let _refreshToken: string | null = readStoredRefresh();
 
 export function setTokens(access: string, refresh: string) {
   _accessToken = access;
   _refreshToken = refresh;
+  try {
+    sessionStorage.setItem(REFRESH_KEY, refresh);
+  } catch {
+    /* storage unavailable (sandboxed iframe) — session stays in-memory */
+  }
 }
 
 export function getAccessToken(): string | null {
@@ -41,6 +54,29 @@ export function getRefreshToken(): string | null {
 export function clearTokens() {
   _accessToken = null;
   _refreshToken = null;
+  try {
+    sessionStorage.removeItem(REFRESH_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+async function refreshTokens(): Promise<boolean> {
+  const refresh = getRefreshToken();
+  if (!refresh) return false;
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: refresh }),
+    });
+    if (!res.ok) return false;
+    const tokens = await res.json();
+    setTokens(tokens.access_token, tokens.refresh_token);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // ---------- fetch wrapper ----------
@@ -49,6 +85,7 @@ export async function apiRequest<T = unknown>(
   path: string,
   body?: unknown,
   options?: RequestInit,
+  retried = false,
 ): Promise<T> {
   const token = getAccessToken();
   const headers: Record<string, string> = {
@@ -66,6 +103,10 @@ export async function apiRequest<T = unknown>(
     body: body !== undefined ? JSON.stringify(body) : undefined,
     ...options,
   });
+
+  if (res.status === 401 && !retried && getRefreshToken() && (await refreshTokens())) {
+    return apiRequest<T>(method, path, body, options, true);
+  }
 
   if (!res.ok) {
     const text = await res.text().catch(() => "");
