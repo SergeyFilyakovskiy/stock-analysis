@@ -14,6 +14,7 @@ import ScreenerPage from "./pages/screener";
 import ComparePage from "./pages/compare";
 import ForecastPage from "./pages/forecast";
 import AdminPage from "./pages/admin";
+import ProfilePage from "./pages/profile";
 import NotFound from "./pages/not-found";
 
 export default function App() {
@@ -43,6 +44,7 @@ export default function App() {
                 <Route path="/compare" component={ComparePage} />
                 <Route path="/forecast" component={ForecastPage} />
                 <Route path="/admin" component={AdminPage} />
+                <Route path="/profile" component={ProfilePage} />
                 <Route component={NotFound} />
               </Switch>
             </DashboardLayout>

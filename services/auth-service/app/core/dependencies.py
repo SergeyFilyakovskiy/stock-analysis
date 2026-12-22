@@ -7,11 +7,13 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.application.commands.change_user_role import ChangeUserRoleHandler
+from app.application.commands.change_password import ChangePasswordHandler
 from app.application.commands.login_user import LoginUserHandler
 from app.application.commands.logout_user import LogoutUserHandler
 from app.application.commands.oauth_login import OAuthLoginHandler
 from app.application.commands.refresh_token import RefreshTokenHandler
 from app.application.commands.register_user import RegisterUserHandler
+from app.application.commands.update_profile import UpdateProfileHandler
 from app.application.queries.get_user_profile import GetUserProfileHandler
 from app.application.queries.list_users import ListUsersHandler
 from app.application.queries.verify_token import VerifyTokenHandler
@@ -111,6 +113,18 @@ def get_profile_handler(
     user_repo = Depends(get_user_repo),
 ) -> GetUserProfileHandler:
     return GetUserProfileHandler(user_repo)
+
+
+def get_update_profile_handler(
+    user_repo = Depends(get_user_repo),
+) -> UpdateProfileHandler:
+    return UpdateProfileHandler(user_repo)
+
+
+def get_change_password_handler(
+    user_repo = Depends(get_user_repo),
+) -> ChangePasswordHandler:
+    return ChangePasswordHandler(user_repo)
 
 
 def get_change_role_handler(

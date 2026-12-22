@@ -13,6 +13,7 @@ interface AuthContextValue extends AuthState {
   login: (email: string, password: string) => Promise<void>;
   register: (data: { email: string; password: string; first_name?: string; last_name?: string }) => Promise<void>;
   logout: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
   /** Called after OAuth redirect — tokens come as query params */
   handleOAuthCallback: (access: string, refresh: string) => Promise<void>;
 }
@@ -88,6 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login,
         register,
         logout,
+        refreshProfile: fetchProfile,
         handleOAuthCallback,
       }}
     >

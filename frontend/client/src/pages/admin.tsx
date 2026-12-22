@@ -35,8 +35,10 @@ export default function AdminPage() {
 
   if (!isAdmin) {
     return (
-      <div className="bg-card border border-border rounded-lg p-6 text-sm text-muted-foreground">
-        Admin access required.
+      <div className="p-5 max-w-6xl mx-auto">
+        <div className="bg-card border border-border rounded-lg p-6 text-sm text-muted-foreground">
+          Admin access required.
+        </div>
       </div>
     );
   }
@@ -45,7 +47,7 @@ export default function AdminPage() {
   const error = setAuthRole.error ?? setOverride.error;
 
   return (
-    <div className="space-y-4">
+    <div className="p-5 space-y-4 max-w-6xl mx-auto">
       <div>
         <h1 className="text-lg font-semibold">User roles</h1>
         <p className="text-xs text-muted-foreground">

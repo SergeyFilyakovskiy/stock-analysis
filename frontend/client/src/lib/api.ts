@@ -37,6 +37,16 @@ export const authApi = {
 
   me: () => apiRequest<ProfileResponse>("GET", `${AUTH}/me`),
 
+  updateProfile: (data: {
+    first_name?: string | null;
+    last_name?: string | null;
+    bio?: string | null;
+    avatar_url?: string | null;
+  }) => apiRequest<ProfileResponse>("PATCH", `${AUTH}/me/profile`, data),
+
+  changePassword: (data: { current_password: string; new_password: string }) =>
+    apiRequest<void>("POST", `${AUTH}/me/password`, data),
+
   listUsers: () => apiRequest<UserSummaryResponse[]>("GET", `${AUTH}/users`),
 
   setRole: (userId: string, role: string) =>
