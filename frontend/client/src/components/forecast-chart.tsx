@@ -7,6 +7,7 @@ import {
   Time,
 } from "lightweight-charts";
 import type { ForecastResultResponse, PriceBarResponse } from "@shared/schema";
+import { useTheme } from "../lib/theme-context";
 
 interface Props {
   bars: PriceBarResponse[];
@@ -21,29 +22,37 @@ function toTime(value: string): Time {
 export default function ForecastChart({ bars, result, height = 420 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
+  const { theme } = useTheme();
 
   useEffect(() => {
     if (!containerRef.current) return;
     if (chartRef.current) chartRef.current.remove();
+
+    // Colors follow the active theme via CSS variables
+    const css = getComputedStyle(document.documentElement);
+    const v = (name: string) => `hsl(${css.getPropertyValue(name).trim()})`;
+    const va = (name: string, alpha: number) => `hsl(${css.getPropertyValue(name).trim()} / ${alpha})`;
+    const border = v("--border");
+    const primary = v("--primary");
 
     const chart = createChart(containerRef.current, {
       width: containerRef.current.clientWidth,
       height,
       layout: {
         background: { type: ColorType.Solid, color: "transparent" },
-        textColor: "hsl(210, 18%, 60%)",
+        textColor: v("--muted-foreground"),
         fontSize: 11,
       },
       grid: {
-        vertLines: { color: "rgba(255,255,255,0.04)" },
-        horzLines: { color: "rgba(255,255,255,0.04)" },
+        vertLines: { color: va("--border", 0.5) },
+        horzLines: { color: va("--border", 0.5) },
       },
-      rightPriceScale: { borderColor: "rgba(255,255,255,0.07)" },
-      timeScale: { borderColor: "rgba(255,255,255,0.07)", timeVisible: true },
+      rightPriceScale: { borderColor: border },
+      timeScale: { borderColor: border, timeVisible: true },
     });
 
     const historySeries = chart.addSeries(LineSeries, {
-      color: "hsl(210, 80%, 65%)",
+      color: theme === "dark" ? "hsl(210, 80%, 65%)" : "hsl(210, 80%, 45%)",
       lineWidth: 2,
       title: "History",
     });
@@ -53,17 +62,17 @@ export default function ForecastChart({ bars, result, height = 420 }: Props) {
 
     if (result) {
       const forecastSeries = chart.addSeries(LineSeries, {
-        color: "hsl(174, 62%, 47%)",
+        color: primary,
         lineWidth: 2,
         title: "Forecast",
       });
       const upperSeries = chart.addSeries(LineSeries, {
-        color: "rgba(55, 219, 186, 0.35)",
+        color: va("--primary", 0.35),
         lineWidth: 1,
         title: "Upper 90%",
       });
       const lowerSeries = chart.addSeries(LineSeries, {
-        color: "rgba(55, 219, 186, 0.35)",
+        color: va("--primary", 0.35),
         lineWidth: 1,
         title: "Lower 90%",
       });
@@ -93,7 +102,7 @@ export default function ForecastChart({ bars, result, height = 420 }: Props) {
       chart.remove();
       chartRef.current = null;
     };
-  }, [bars, result, height]);
+  }, [bars, result, height, theme]);
 
   return <div ref={containerRef} className="w-full" style={{ height }} data-testid="forecast-chart" />;
 }

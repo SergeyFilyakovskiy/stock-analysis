@@ -9,6 +9,7 @@ import {
   Time,
 } from "lightweight-charts";
 import type { PriceBarResponse } from "@shared/schema";
+import { useTheme } from "../lib/theme-context";
 
 interface Props {
   bars: PriceBarResponse[];
@@ -25,6 +26,7 @@ function toTime(dateStr: string): Time {
 export default function CandlestickChart({ bars, ticker, interval, height = 420 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
+  const { theme } = useTheme();
 
   const createAndFill = useCallback(() => {
     if (!containerRef.current) return;
@@ -34,40 +36,50 @@ export default function CandlestickChart({ bars, ticker, interval, height = 420 
       chartRef.current = null;
     }
 
+    // Colors follow the active theme via CSS variables
+    const css = getComputedStyle(document.documentElement);
+    const v = (name: string) => `hsl(${css.getPropertyValue(name).trim()})`;
+    const va = (name: string, alpha: number) => `hsl(${css.getPropertyValue(name).trim()} / ${alpha})`;
+    const muted = v("--muted-foreground");
+    const border = v("--border");
+    const primary = v("--primary");
+    const up = v("--candle-up");
+    const down = v("--candle-down");
+
     const chart = createChart(containerRef.current, {
       width: containerRef.current.clientWidth,
       height,
       layout: {
         background: { type: ColorType.Solid, color: "transparent" },
-        textColor: "hsl(210, 18%, 60%)",
+        textColor: muted,
         fontSize: 11,
         fontFamily: "'JetBrains Mono', 'ui-monospace', monospace",
       },
       grid: {
-        vertLines: { color: "rgba(255,255,255,0.04)" },
-        horzLines: { color: "rgba(255,255,255,0.04)" },
+        vertLines: { color: va("--border", 0.5) },
+        horzLines: { color: va("--border", 0.5) },
       },
       crosshair: {
         mode: CrosshairMode.Normal,
         vertLine: {
-          color: "rgba(55, 219, 186, 0.4)",
+          color: va("--primary", 0.4),
           width: 1,
           style: 1,
-          labelBackgroundColor: "hsl(174,62%,20%)",
+          labelBackgroundColor: primary,
         },
         horzLine: {
-          color: "rgba(55, 219, 186, 0.4)",
+          color: va("--primary", 0.4),
           width: 1,
           style: 1,
-          labelBackgroundColor: "hsl(174,62%,20%)",
+          labelBackgroundColor: primary,
         },
       },
       rightPriceScale: {
-        borderColor: "rgba(255,255,255,0.07)",
+        borderColor: border,
         scaleMargins: { top: 0.1, bottom: 0.28 },
       },
       timeScale: {
-        borderColor: "rgba(255,255,255,0.07)",
+        borderColor: border,
         timeVisible: true,
         secondsVisible: false,
       },
@@ -77,12 +89,12 @@ export default function CandlestickChart({ bars, ticker, interval, height = 420 
 
     // v5 API: addSeries(CandlestickSeries, options)
     const candleSeries = chart.addSeries(CandlestickSeries, {
-      upColor: "hsl(142, 71%, 45%)",
-      downColor: "hsl(0, 72%, 51%)",
-      borderUpColor: "hsl(142, 71%, 45%)",
-      borderDownColor: "hsl(0, 72%, 51%)",
-      wickUpColor: "hsl(142, 71%, 45%)",
-      wickDownColor: "hsl(0, 72%, 51%)",
+      upColor: up,
+      downColor: down,
+      borderUpColor: up,
+      borderDownColor: down,
+      wickUpColor: up,
+      wickDownColor: down,
     });
 
     // v5 API: addSeries(HistogramSeries, options)
@@ -114,8 +126,8 @@ export default function CandlestickChart({ bars, ticker, interval, height = 420 
           value: b.volume!,
           color:
             Number(b.close) >= Number(b.open)
-              ? "rgba(34, 197, 94, 0.3)"
-              : "rgba(239, 68, 68, 0.3)",
+              ? va("--candle-up", 0.3)
+              : va("--candle-down", 0.3),
         }))
         .sort((a, b) => (a.time as number) - (b.time as number));
 
@@ -139,7 +151,7 @@ export default function CandlestickChart({ bars, ticker, interval, height = 420 
         chartRef.current = null;
       }
     };
-  }, [bars, height]);
+  }, [bars, height, theme]);
 
   useEffect(() => {
     const cleanup = createAndFill();

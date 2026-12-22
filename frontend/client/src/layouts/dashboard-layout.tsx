@@ -4,6 +4,7 @@ import {
   BarChart2, TrendingUp, Search, GitCompare, LineChart, LogOut, Menu, X, User, ShieldCheck,
 } from "lucide-react";
 import { useAuth } from "../lib/auth-context";
+import ModeToggle from "../components/mode-toggle";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -73,6 +74,10 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
         {/* User */}
         <div className="px-3 py-3 border-t border-border">
+          <div className="flex items-center justify-between px-3 pb-2">
+            <span className="text-xs text-muted-foreground">Theme</span>
+            <ModeToggle />
+          </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
@@ -114,6 +119,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </Button>
           <span className="ml-3 font-semibold text-sm">StockAnalysis</span>
+          <div className="ml-auto">
+            <ModeToggle />
+          </div>
         </header>
 
         <main className="flex-1 overflow-auto">{children}</main>
