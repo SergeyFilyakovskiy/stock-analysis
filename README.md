@@ -1,33 +1,43 @@
 # Stock Analysis Platform
 
-Микросервисная платформа для анализа фондового рынка. Предоставляет котировки в реальном времени, исторические OHLCV-данные, фундаментальный и технический анализ, управление портфелем и уведомления через WebSocket.
+Микросервисная платформа для анализа фондового рынка. Предоставляет котировки в реальном времени, исторические OHLCV-данные, фундаментальный и технический анализ, прогнозирование цен (naive / ARIMA / градиентный бустинг), управление портфелем и уведомления через WebSocket.
 
 ## Архитектура
 
 ```
-                          ┌─────────────────────────────────┐
-                          │         Traefik v3 (gateway)     │
-                          │  api.localhost · app.localhost   │
-                          └────────────┬────────────────────┘
-                                       │  JWT forwardAuth → auth-service
-                   ┌───────────────────┼──────────────────────────┐
-                   │                   │                           │
-          ┌────────▼──────┐  ┌─────────▼──────┐  ┌───────────────▼──────┐
-          │  auth-service │  │ market-service  │  │ fundamental-service  │
-          │  /api/v1/auth │  │ /api/v1/market  │  │ /api/v1/fundamental  │
-          └───────────────┘  └────────┬────────┘  └──────────────────────┘
-                                      │ gRPC :50051
-          ┌───────────────┐  ┌────────▼────────┐  ┌──────────────────────┐
-          │  portfolio-   │  │ technical-      │  │ notification-service  │
-          │  service      │  │ service         │  │ /ws  (WebSocket)      │
-          │  /api/v1/port │  │ /api/v1/tech    │  └──────────────────────┘
-          └───────────────┘  └─────────────────┘
-                   │
-    ┌──────────────┼─────────────────────┐
-    │              │                     │
- TimescaleDB    Redis 7             RabbitMQ 3.13
- (pg16)         (pub/sub · cache)   (events)
+                            ┌────────────────────────────────┐
+                            │       Traefik v3 (gateway)      │
+                            │  api.localhost · app.localhost  │
+                            └───────────────┬────────────────┘
+                                            │ JWT forwardAuth → auth-service
+      ┌──────────┬──────────┬───────────────┼──────────────┬───────────┐
+      │          │          │               │              │           │
+ ┌────▼───┐ ┌────▼────┐ ┌───▼───────┐  ┌────▼──────┐  ┌────▼─────┐  ┌───▼──────┐
+ │  auth  │ │ market  │ │fundamental│  │ technical │  │portfolio │  │ forecast │
+ │service │ │ service │ │  service  │  │  service  │  │ service  │  │ service  │
+ └────────┘ └────┬────┘ └───┬───────┘  └────┬──────┘  └────┬─────┘  └───┬──────┘
+                 │          │               │              │            │
+                 │◄─────────┴───────────────┴──────────────┴────────────
+                 │  gRPC :50051 (клиенты: fundamental, technical,
+                 │               portfolio, forecast)
+                 │
+          Celery worker + beat (market · fundamental · forecast)
+                 │
+   ┌─────────────┼──────────────────────────┐
+   │             │                          │
+TimescaleDB   Redis 7                 RabbitMQ 3.13
+(pg16)        (кэш · JWT blacklist ·  (market.events ·
+ market_db ·   pub/sub)                portfolio.events ·
+ auth_db ·                             forecast.events)
+ analysis_db ·                              │
+ portfolio_db ·                      ┌──────▼───────────┐
+ forecast_db                         │notification-     │
+                                     │service /ws/{uid} │
+                                     └──────────────────┘
 ```
+
+Артефакты обученных моделей forecast-service хранятся в Docker-томе
+`forecast_models` (`/data/models`), метаданные и метрики — в `forecast_db`.
 
 ### Сервисы
 
@@ -39,7 +49,7 @@
 | `technical-service` | 8000 | Индикаторы (SMA, EMA, RSI, MACD, Bollinger), паттерны |
 | `portfolio-service` | 8000 | Портфели, транзакции, вотчлисты, ценовые алерты |
 | `forecast-service` | 8000 | Наивный прогноз, ARIMA, градиентный бустинг, backtesting |
-| `notification-service` | 8000 | WebSocket-броадкаст обновлений цен и событий |
+| `notification-service` | 8000 | WebSocket-доставка событий: алерты, отчёты, forecast.completed/failed |
 
 ### Инфраструктура
 
@@ -49,7 +59,8 @@
 | TimescaleDB (pg16) | Хранение OHLCV, финансовых отчётов, портфелей |
 | Redis 7 | Кэш цен, JWT-блэклист, pub/sub для WebSocket |
 | RabbitMQ 3.13 | Асинхронные события между сервисами |
-| Celery + Beat | Периодическая загрузка рыночных данных |
+| Celery + Beat | Периодическая загрузка рыночных данных (market), импорт отчётов (fundamental), переобучение моделей (forecast) |
+| Том `forecast_models` | Файлы обученных моделей forecast-service |
 | Prometheus + Grafana | Мониторинг и дашборды |
 
 ---
@@ -131,6 +142,15 @@ python3 yahoo_bootstrap.py | \
 docker compose exec -T market-worker celery -A app.workers.celery_app \
   call workers.backfill_daily_bars --kwargs '{"years": 4}'
 ```
+
+Текущее состояние данных: реальные дневные OHLCV Yahoo Finance по 20 тикерам
+и индексам SPX/DJI/VIX/NDX (`yahoo_bootstrap.py indices`), intraday-бары
+(`yahoo_bootstrap.py intraday`: 1m — 7 дней, 5m — 60 дней, 1h — 730 дней,
+окна не пересекаются с дневными). `MOCK_DATA_PROVIDERS=0`; mock-генератор
+оставлен для offline-проверок. Финансовые отчёты fundamental пока
+mock-происхождения: реальные упираются в квоту Alpha Vantage 25 запросов/день.
+Оценка качества моделей на внешнем Kaggle-датасете — `evaluate_forecast.py`
+(результаты в `reports/`).
 
 ---
 
@@ -299,10 +319,16 @@ Authorization: Bearer <access_token>
 (нужно ≥ 250 дневных баров истории). При нехватке данных или недоступности
 market-service задание получает статус `FAILED` с текстом ошибки; повтор безопасен.
 
-**Аналитик** дополнительно может запускать обучение/переобучение (**Train models**),
-историческую проверку (backtesting) и сравнение версий. **Администратор** —
-активировать/архивировать версии моделей, видеть все задания пользователей и
-управлять ролями forecast-service (`PUT /api/v1/forecast/roles/{user_id}`).
+**Аналитик** дополнительно видит секцию **Backtesting** на странице Forecast
+(модель, горизонт, число исторических отсечений, таблица метрик out-of-sample),
+кнопку **Train models** и страницу **Compare**. **Администратор** — секцию
+**All forecast jobs**, активацию/архивирование версий моделей и страницу
+**Admin** (`/#/admin`): управление платформенными ролями пользователей и
+forecast-переопределениями ролей.
+
+Сессия переживает перезагрузку страницы (Ctrl+R): refresh-токен хранится
+в sessionStorage вкладки, access-токен — только в памяти; при истечении
+access-токена запросы автоматически обновляют пару токенов.
 
 Модели переобучаются по расписанию (еженедельно и при накоплении новых свечей);
 лучшая по validation версия активируется автоматически, предыдущие сохраняются
@@ -357,6 +383,11 @@ stock-analysis/
 ├── grafana/
 │   └── provisioning/        # Дашборды и источники данных
 ├── docker-compose.yml
+├── Makefile                 # тесты, отладочный запуск, Docker-команды
+├── yahoo_bootstrap.py       # загрузка реальных OHLCV Yahoo (daily/indices/intraday)
+├── evaluate_forecast.py     # walk-forward оценка моделей на Kaggle-датасете
+├── mock_bootstrap.py        # наполнение mock-данными (offline-проверки)
+├── show_urls.py             # список URL платформы
 └── .env.example
 ```
 
