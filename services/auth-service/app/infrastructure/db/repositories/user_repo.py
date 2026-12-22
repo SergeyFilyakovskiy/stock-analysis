@@ -76,7 +76,7 @@ class UserRepository(IUserRepo):
         result = await self.session.scalars(
             select(UserORM).options(joinedload(UserORM.profile))
         )
-        return [self._to_entity(orm) for orm in result.all()]
+        return [self._to_entity(orm) for orm in result.unique().all()]
 
     # ── Profile ───────────────────────────────────────────
 
