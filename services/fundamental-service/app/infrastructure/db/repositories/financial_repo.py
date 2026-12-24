@@ -172,6 +172,9 @@ class FinancialRepo(IFinancialRepo):
 
     @staticmethod
     def _update_report_model(m: FinancialReportModel, e: FinancialReport) -> None:
+        # Merge-by-statement: ротация импортирует BALANCE_SHEET/CASH_FLOW отдельными
+        # ночами, поэтому None-поля не должны затирать данные других statements.
+        identity = {"ticker", "period", "period_type", "fiscal_year", "fiscal_quarter", "source"}
         for field in [
             "ticker", "period", "period_type", "fiscal_year", "fiscal_quarter",
             "revenue", "gross_profit", "operating_income", "net_income", "ebitda",
@@ -179,7 +182,10 @@ class FinancialRepo(IFinancialRepo):
             "total_debt", "cash_and_equivalents", "operating_cash_flow",
             "capital_expenditures", "free_cash_flow", "report_date", "source",
         ]:
-            setattr(m, field, getattr(e, field))
+            value = getattr(e, field)
+            if value is None and field not in identity:
+                continue
+            setattr(m, field, value)
 
     @staticmethod
     def _metrics_to_entity(m: FinancialMetricsModel) -> FinancialMetrics:

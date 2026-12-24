@@ -8,6 +8,7 @@ from app.application.services.features import build_features, training_frame
 from app.application.services.metrics import MetricValue, average_metrics, calculate_metric
 from app.application.services.preprocessing import chronological_split
 from app.domain.entities import OHLCVBar
+from app.core.config import settings
 from app.domain.exceptions import ModelTrainingError
 
 
@@ -40,8 +41,9 @@ def train_naive(bars: list[OHLCVBar], max_horizon: int = 20) -> TrainingResult:
                 predicted = predicted[-len(validation):]
                 baseline = baseline[-len(validation):]
                 residuals = np.log(actual / predicted)
-                lower.append(float(np.quantile(residuals, 0.05)))
-                upper.append(float(np.quantile(residuals, 0.95)))
+                alpha = 1.0 - settings.FORECAST_CONFIDENCE_LEVEL
+                lower.append(float(np.quantile(residuals, alpha / 2)))
+                upper.append(float(np.quantile(residuals, 1 - alpha / 2)))
             else:
                 actual = actual[-len(test):]
                 predicted = predicted[-len(test):]
@@ -176,8 +178,9 @@ def train_hgb(bars: list[OHLCVBar], max_horizon: int = 20) -> TrainingResult:
         actual, predicted, baseline = _hgb_split_predictions(validation_models, train + validation, validation, horizon)
         metrics.append(calculate_metric("validation", horizon, actual, predicted, baseline))
         residuals = np.log(actual / predicted)
-        lower.append(float(np.quantile(residuals, 0.05)))
-        upper.append(float(np.quantile(residuals, 0.95)))
+        alpha = 1.0 - settings.FORECAST_CONFIDENCE_LEVEL
+        lower.append(float(np.quantile(residuals, alpha / 2)))
+        upper.append(float(np.quantile(residuals, 1 - alpha / 2)))
 
         actual, predicted, baseline = _hgb_split_predictions(test_models, bars, test, horizon)
         metrics.append(calculate_metric("test", horizon, actual, predicted, baseline))

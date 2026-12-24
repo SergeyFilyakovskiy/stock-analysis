@@ -95,6 +95,7 @@ class MockFinancialProvider(BaseFinancialProvider):
         ticker: str,
         limit: int = 8,
         period_type: str = "annual",
+        statement_type: str = "INCOME_STATEMENT",
     ) -> list[FinancialReport]:
         if period_type == "annual":
             current = date.today().year - 1

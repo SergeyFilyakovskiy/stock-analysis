@@ -1,9 +1,17 @@
 import asyncio
 import logging
+from datetime import date
 
 from app.workers.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
+
+_STATEMENT_ROTATION = ("INCOME_STATEMENT", "BALANCE_SHEET", "CASH_FLOW")
+
+
+def rotation_statement_type(day: date) -> str:
+    """Тип statement для ночного импорта: ротация по ordinal дня."""
+    return _STATEMENT_ROTATION[day.toordinal() % len(_STATEMENT_ROTATION)]
 
 
 def _make_session_factory():
@@ -78,7 +86,7 @@ async def _calculate_metrics(ticker: str, session) -> None:
     retry_backoff_max=60,
     retry_jitter=True,
 )
-def import_financial_report_for_ticker(self, ticker: str) -> dict:
+def import_financial_report_for_ticker(self, ticker: str, statement_type: str = "INCOME_STATEMENT") -> dict:
     """Триггерная задача: импорт отчётов для одного тикера."""
     async def _run():
         from app.application.commands.import_financial_report import ImportFinancialReportCommand
@@ -89,7 +97,7 @@ def import_financial_report_for_ticker(self, ticker: str) -> dict:
                 handler, publisher = await _build_handler(session)
                 try:
                     saved = await handler.handle(
-                        ImportFinancialReportCommand(ticker=ticker)
+                        ImportFinancialReportCommand(ticker=ticker, statement_type=statement_type)
                     )
                     await session.commit()
                     if saved > 0:
@@ -131,7 +139,12 @@ def calculate_metrics_for_ticker(ticker: str) -> dict:
 
 @celery_app.task(name="app.workers.report_importer.import_all_tickers")
 def import_all_tickers() -> dict:
-    """Ночной cron: обновляет отчёты для всех известных тикеров."""
+    """Ночной cron: обновляет отчёты для всех известных тикеров.
+
+    Тип statement ротируется по ночам (INCOME → BALANCE → CASH_FLOW):
+    один запрос на тикер за ночь укладывается в квоту Alpha Vantage 25/день,
+    а балансы и кэшфлоу добираются за три ночи вместо недостижимых 60 запросов.
+    """
     async def _run():
         from app.infrastructure.db.repositories.company_repo import CompanyRepo
 
@@ -142,10 +155,11 @@ def import_all_tickers() -> dict:
         finally:
             await engine.dispose()
 
-        logger.info("Nightly import: %d tickers", len(tickers))
+        statement_type = rotation_statement_type(date.today())
+        logger.info("Nightly import: %d tickers, statement=%s", len(tickers), statement_type)
         for ticker in tickers:
-            import_financial_report_for_ticker.delay(ticker) # type: ignore
-        return {"queued": len(tickers)}
+            import_financial_report_for_ticker.delay(ticker, statement_type=statement_type) # type: ignore
+        return {"queued": len(tickers), "statement_type": statement_type}
 
     return asyncio.run(_run())
 

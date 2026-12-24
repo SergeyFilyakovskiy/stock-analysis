@@ -55,8 +55,9 @@ class AlphaVantageProvider(BaseFinancialProvider):
         ticker: str,
         limit: int = 8,
         period_type: str = "annual",
+        statement_type: str = "INCOME_STATEMENT",
     ) -> list[FinancialReport]:
-        function = "INCOME_STATEMENT"
+        function = statement_type
         await self._throttle()
         async with httpx.AsyncClient(timeout=15.0) as client:
             resp = await client.get(
@@ -132,6 +133,13 @@ class AlphaVantageProvider(BaseFinancialProvider):
             ebitda=dec("ebitda"),
             eps=dec("reportedEPS"),
             total_assets=dec("totalAssets") if "totalAssets" in data else None,
+            total_liabilities=dec("totalLiabilities") if "totalLiabilities" in data else None,
+            total_equity=dec("totalShareholderEquity") if "totalShareholderEquity" in data else None,
+            total_debt=dec("shortLongTermDebtTotal") if "shortLongTermDebtTotal" in data else None,
+            cash_and_equivalents=(
+                dec("cashAndCashEquivalentsAtCarryingValue")
+                if "cashAndCashEquivalentsAtCarryingValue" in data else None
+            ),
             operating_cash_flow=ocf,
             capital_expenditures=capex,
             free_cash_flow=fcf,

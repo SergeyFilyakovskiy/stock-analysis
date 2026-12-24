@@ -35,6 +35,7 @@ def _period_end(report: FinancialReport) -> date:
 class ImportFinancialReportCommand:
     ticker: str
     force_refresh: bool = False
+    statement_type: str = "INCOME_STATEMENT"
 
 
 class ImportFinancialReportHandler:
@@ -65,8 +66,9 @@ class ImportFinancialReportHandler:
         logger.info("Importing financials for %s", ticker)
 
         # Без force_refresh пропускаем тикеры со свежими отчётами,
-        # чтобы не расходовать дневную квоту Alpha Vantage (25 запросов/день)
-        if not command.force_refresh:
+        # чтобы не расходовать дневную квоту Alpha Vantage (25 запросов/день).
+        # Ротация балансов/кэшфлоу идёт отдельными ночами и freshness не проверяет.
+        if not command.force_refresh and command.statement_type == "INCOME_STATEMENT":
             today = date.today()
             annual = await self._financial_repo.get_reports(
                 ticker, limit=1, period_type="annual"
@@ -99,12 +101,22 @@ class ImportFinancialReportHandler:
             await self._company_repo.save(company)
             logger.info("Created company record for %s", ticker)
 
-        # Импорт годовых и квартальных отчётов параллельно
-        annual_task = self._facade.get_financials(ticker, limit=5, period_type="annual")
-        quarterly_task = self._facade.get_financials(ticker, limit=12, period_type="quarterly")
-        annual_reports, quarterly_reports = await asyncio.gather(
-            annual_task, quarterly_task, return_exceptions=True
-        )
+        # Импорт годовых и квартальных отчётов параллельно.
+        # Для ротации (BALANCE_SHEET/CASH_FLOW) берём только годовые:
+        # один запрос на тикер за ночь укладывается в квоту AV.
+        fetches = [
+            self._facade.get_financials(
+                ticker, limit=5, period_type="annual",
+                statement_type=command.statement_type,
+            )
+        ]
+        if command.statement_type == "INCOME_STATEMENT":
+            fetches.append(
+                self._facade.get_financials(ticker, limit=12, period_type="quarterly")
+            )
+        results = await asyncio.gather(*fetches, return_exceptions=True)
+        annual_reports = results[0]
+        quarterly_reports = results[1] if len(results) > 1 else []
 
         saved = 0
         for reports in (annual_reports, quarterly_reports):

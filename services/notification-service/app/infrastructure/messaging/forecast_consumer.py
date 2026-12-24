@@ -6,6 +6,7 @@ from collections.abc import Awaitable, Callable
 import aio_pika
 
 from app.core.config import settings
+from app.infrastructure.cache.dedup import is_duplicate
 from app.infrastructure.messaging.schemas import ForecastCompletedEvent
 
 
@@ -20,7 +21,6 @@ _RECONNECT_DELAY_SECONDS = 5
 async def consume_forecast_events(
     on_forecast_completed: Callable[[ForecastCompletedEvent], Awaitable[None]],
 ) -> None:
-    seen_ids: set[str] = set()
     while True:
         connection = None
         try:
@@ -40,14 +40,10 @@ async def consume_forecast_events(
                     async with message.process():
                         try:
                             message_id = message.message_id or ""
-                            if message_id and message_id in seen_ids:
+                            if await is_duplicate("forecast", message_id):
                                 continue
                             event = ForecastCompletedEvent.from_dict(json.loads(message.body))
                             await on_forecast_completed(event)
-                            if message_id:
-                                seen_ids.add(message_id)
-                                if len(seen_ids) > 10_000:
-                                    seen_ids.clear()
                         except Exception:
                             logger.exception("Error processing forecast event")
         except asyncio.CancelledError:

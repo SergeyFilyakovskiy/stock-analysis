@@ -95,11 +95,16 @@ class CalculateMetricsHandler:
         ticker = command.ticker.upper()
 
         annual = await self._financial_repo.get_reports(
-            ticker, limit=1, period_type="annual"
+            ticker, limit=5, period_type="annual"
         )
         if not annual:
             logger.info("No annual reports for %s, metrics skipped", ticker)
             return None
+
+        # Ротация statements может создать более новый FY только с балансом;
+        # для метрик берём свежий отчёт, несущий income (после merge в нём
+        # есть и балансовые поля), иначе P/E/ROE обнулились бы.
+        report = next((r for r in annual if r.net_income is not None), annual[0])
 
         price: Optional[Decimal] = None
         try:
@@ -136,7 +141,7 @@ class CalculateMetricsHandler:
             if changed:
                 await self._company_repo.save(company)
 
-        metrics = calculate_metrics(annual[0], price, market_cap)
+        metrics = calculate_metrics(report, price, market_cap)
         await self._financial_repo.save_metrics(metrics)
         logger.info("Metrics saved for %s", ticker)
         return metrics

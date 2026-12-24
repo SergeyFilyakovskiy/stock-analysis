@@ -82,3 +82,16 @@ def test_naive_prediction_is_flat(bars, naive_result):
     points = predict_points(naive_result.artifact, bars, MAX_HORIZON)
     assert all(point.price == points[0].price for point in points)
     assert float(points[0].price) == float(bars[-1].close)
+
+
+def test_confidence_level_controls_interval_width(bars, monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "FORECAST_CONFIDENCE_LEVEL", 0.60)
+    narrow = train_model("naive", bars, MAX_HORIZON).artifact
+    monkeypatch.setattr(settings, "FORECAST_CONFIDENCE_LEVEL", 0.99)
+    wide = train_model("naive", bars, MAX_HORIZON).artifact
+    for lo_n, up_n, lo_w, up_w in zip(
+        narrow["lower"], narrow["upper"], wide["lower"], wide["upper"]
+    ):
+        assert (up_w - lo_w) > (up_n - lo_n)

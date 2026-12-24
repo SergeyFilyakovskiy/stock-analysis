@@ -6,6 +6,7 @@ from collections.abc import Callable, Awaitable
 import aio_pika
 
 from app.core.config import settings
+from app.infrastructure.cache.dedup import is_duplicate
 from app.infrastructure.messaging.schemas import ReportPublishedEvent
 
 logger = logging.getLogger(__name__)
@@ -23,8 +24,6 @@ async def consume_report_events(
     Слушает report.published.
     Вызывает on_report_published(event) для каждого нового события.
     """
-    seen_ids: set[str] = set()
-
     while True:
         connection = None
         try:
@@ -45,17 +44,12 @@ async def consume_report_events(
                     async with message.process():
                         try:
                             msg_id = message.message_id or ""
-                            if msg_id and msg_id in seen_ids:
+                            if await is_duplicate("report", msg_id):
                                 logger.debug("Duplicate report skipped: %s", msg_id)
                                 continue
 
                             event = ReportPublishedEvent.from_dict(json.loads(message.body))
                             await on_report_published(event)
-
-                            if msg_id:
-                                seen_ids.add(msg_id)
-                                if len(seen_ids) > 10_000:
-                                    seen_ids.clear()
 
                         except Exception:
                             logger.exception("Error processing report.published")

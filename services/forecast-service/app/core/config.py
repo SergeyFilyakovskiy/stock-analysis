@@ -66,6 +66,9 @@ class Config(BaseSettings):
     RETRAIN_NEW_BARS: int = Field(
         default=5, validation_alias="FORECAST_RETRAIN_NEW_BARS"
     )
+    FORECAST_CONFIDENCE_LEVEL: float = Field(
+        default=0.90, ge=0.5, le=0.99, validation_alias="FORECAST_CONFIDENCE_LEVEL"
+    )
 
     # Celery: еженедельное переобучение активных моделей
     CELERY_WEEKLY_RETRAIN_DAY: str = Field(

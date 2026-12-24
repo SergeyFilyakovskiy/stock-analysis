@@ -5,6 +5,7 @@ import numpy as np
 
 from app.application.services.features import build_features
 from app.application.services.preprocessing import future_trading_days
+from app.core.config import settings
 from app.domain.entities import ForecastPoint, OHLCVBar
 
 
@@ -18,7 +19,7 @@ def predict_points(artifact: dict, bars: list[OHLCVBar], horizon: int) -> list[F
     elif kind == "arima":
         forecast = artifact["model"].get_forecast(steps=horizon)
         prices = np.exp(np.asarray(forecast.predicted_mean, dtype=float))
-        confidence = np.exp(np.asarray(forecast.conf_int(alpha=0.1), dtype=float))
+        confidence = np.exp(np.asarray(forecast.conf_int(alpha=1.0 - settings.FORECAST_CONFIDENCE_LEVEL), dtype=float))
         lower, upper = confidence[:, 0], confidence[:, 1]
     elif kind == "hgb":
         features = build_features(bars).iloc[-1]

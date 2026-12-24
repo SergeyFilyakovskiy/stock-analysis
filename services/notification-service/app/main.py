@@ -7,6 +7,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 
 from app.api.ws import router as ws_router
 from app.core.config import settings
+from app.infrastructure.cache.dedup import close_redis
 from app.infrastructure.messaging.price_alert_consumer import consume_alert_events
 from app.infrastructure.messaging.report_consumer import consume_report_events
 from app.infrastructure.messaging.forecast_consumer import consume_forecast_events
@@ -29,6 +30,7 @@ async def lifespan(app: FastAPI):
     forecast_task.cancel()
     await asyncio.gather(alert_task, report_task, forecast_task, return_exceptions=True)
     await manager.disconnect_all()
+    await close_redis()
 
 app = FastAPI(
     version="0.1.0",

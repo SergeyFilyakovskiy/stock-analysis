@@ -26,7 +26,10 @@ class PolygonProvider(BaseFinancialProvider):
         ticker: str,
         limit: int = 8,
         period_type: str = "annual",
+        statement_type: str = "INCOME_STATEMENT",
     ) -> list[FinancialReport]:
+        # Massive /vX/reference/financials отдаёт все statements одним payload,
+        # statement_type здесь не фильтрует запрос
         timeframe = "annual" if period_type == "annual" else "quarterly"
         url = f"{settings.MASSIVE_BASE_URL}/vX/reference/financials"
         params = {
