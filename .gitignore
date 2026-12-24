@@ -28,4 +28,34 @@ dist/
 
 .qwen
 docs/
-archive(1)/
+
+# локальные запуски (make beat-*, фоновые команды)
+celerybeat-schedule*
+*.pid
+nohup.out
+
+# датасеты и артефакты моделей
+archive*/
+archive*.zip
+*.joblib
+
+# сертификаты и дампы БД
+*.key
+*.crt
+*.p12
+*.pfx
+traefik/certs/
+*.dump
+*.rdb
+*.sql.gz
+
+# редакторы/ОС и кэши инструментов
+*.swp
+*.swo
+*~
+.directory
+Thumbs.db
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.gitignore
